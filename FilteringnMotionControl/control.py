@@ -47,7 +47,7 @@ MAX_UNITS = 400          # motor target saturation [Thymio units]
 #   cruise vs dock:   cruise while P(|x - v_i| > DOCK_DIST) >= P_CRUISE
 # With False they use the mean instead (|mean error| < tol, |mean - v_i| > DOCK_DIST).
 # With only the motion model, Sigma grows without bound, so keep this False until measurements are in.
-PROBABILISTIC = False
+PROBABILISTIC = True
 EPS_HEADING = 0.05
 EPS_POS = 0.05
 P_CRUISE = 0.5
