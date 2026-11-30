@@ -16,13 +16,14 @@ ROBOT_ID = 4                    # marker ID on the robot
 HSV = {
     "red":   [((0, 100, 80), (8, 255, 255)), ((170, 100, 80), (179, 255, 255))],   # goal (red wraps around 0)
     "green": [((40, 70, 35), (100, 255, 255))],                                       # obstacles
+    "purple": [((131, 60, 50), (165, 255, 255))],
 }
 
 MIN_GOAL_AREA_MM2 = 100         # smaller red blobs = noise
 MIN_OBSTACLE_AREA_MM2 = 2000    
 MIN_GOAL_AREA = MIN_GOAL_AREA_MM2 * PX_PER_MM ** 2
 MIN_OBSTACLE_AREA = MIN_OBSTACLE_AREA_MM2 * PX_PER_MM ** 2
-CAMERA_INDEX = 1
+CAMERA_INDEX = 0
 
 _detector = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(ARUCO_DICT),
                                     cv2.aruco.DetectorParameters())
@@ -94,7 +95,7 @@ def detect_goal(warped):
 
 
 def detect_obstacles(warped):
-    mask = color_mask(cv2.cvtColor(warped, cv2.COLOR_BGR2HSV), "green")
+    mask = color_mask(cv2.cvtColor(warped, cv2.COLOR_BGR2HSV), "purple")
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     obstacles = []
     for c in contours:
