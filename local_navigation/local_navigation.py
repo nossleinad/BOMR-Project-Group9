@@ -6,21 +6,21 @@ States: GLOBAL (follow the path) <-> LOCAL (go around the obstacle)
 
 import math
 
-ENTER_THRESHOLD = 2100     # prox value at ~75 mm -> switch to LOCAL
-EXIT_THRESHOLD = 1000      # lower than ENTER_THRESHOLD (hysteresis)
-DANGER_THRESHOLD = 3500    # ~40 mm -> turn on the spot
+ENTER_THRESHOLD = 1000     # prox value at ~75 mm -> switch to LOCAL
+EXIT_THRESHOLD = 800      # lower than ENTER_THRESHOLD (hysteresis)
+DANGER_THRESHOLD = 1000    # ~40 mm -> turn on the spot
 MIN_LOCAL_STEPS = 5        # minimum number of steps spent in LOCAL
 
-OBSTACLE_RADIUS = 40.0     # mm
+OBSTACLE_RADIUS = 34.0     # mm
 ROBOT_HALF_WIDTH = 56.0    # mm, body centre -> side
-MARGIN = 20.0              # mm
+MARGIN = 20              # mm
 
 TURN_SPEED = 100           # motor units, TURN_AWAY phase
 ARC_SPEED = 100            # motor units, ARC phase
 
 REACH_RADIUS = 30.0        # mm
 
-K_RADIAL = 0.025                   # rad/mm
+K_RADIAL = 0.05                   # rad/mm
 MAX_CORRECTION = math.radians(60)  # rad
 K_HEADING = 120                    # motor units/rad
 W_MAX = 150                        # motor units

@@ -22,7 +22,7 @@ MIN_GOAL_AREA_MM2 = 100         # smaller red blobs = noise
 MIN_OBSTACLE_AREA_MM2 = 2000    
 MIN_GOAL_AREA = MIN_GOAL_AREA_MM2 * PX_PER_MM ** 2
 MIN_OBSTACLE_AREA = MIN_OBSTACLE_AREA_MM2 * PX_PER_MM ** 2
-CAMERA_INDEX = 1
+CAMERA_INDEX = 0
 
 _detector = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(ARUCO_DICT),
                                     cv2.aruco.DetectorParameters())

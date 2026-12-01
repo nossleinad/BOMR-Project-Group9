@@ -40,6 +40,10 @@ from control import MotionController
 
 MAX_TIME = 180                 # s, safety stop
 CAMERA_TIMEOUT = 10            # s, waiting for the map, the robot and the goal
+CAMERA_WARMUP = 30
+
+
+
 
 ALPHAS = np.array([0.01, 25.0, 1e-6, 0.01])     # TODO (filtering): calibrated values
 Q0 = np.diag([0.01, 0.01, 1e-6])
@@ -116,12 +120,17 @@ def calibrate_R(cap, hom, n=R_SAMPLES):
             samples.append(z)
     return np.cov(np.array(samples).T) + R_FLOOR
 
+def warm_up(cap, n=CAMERA_WARMUP):
+    """Read and throw away the first images, while the camera adjusts its colours."""
+    for _ in range(n):
+        cap.read()
 
 def setup(cap, timeout=CAMERA_TIMEOUT):
     """Robot standing still: wait until vision finds the map, the robot and the
     goal, keep the map, obstacles and goal fixed, calibrate the camera noise R
     and plan the first path.
     Returns a dict (hom, obstacles, goal, start_pose, path, padded, R)."""
+    warm_up(cap)
     hom, reason, t0 = None, "no camera image", time.monotonic()
     while time.monotonic() - t0 < timeout:
         res, dbg = read_camera(cap, hom)
@@ -138,6 +147,14 @@ def setup(cap, timeout=CAMERA_TIMEOUT):
             reason = "goal not found"
         else:
             R = calibrate_R(cap, hom)
+            # The first frames come while the camera's auto-exposure is still settling, and the
+            # green obstacles are often missed in them: take the map from a frame after calibrating R.
+            while True:
+                new, _ = read_camera(cap, hom)
+                if new is not None and new["robot"] is not None and new["goal"] is not None:
+                    res = new
+                    break
+            print(f"[run] {len(res['obstacles'])} obstacle(s) seen by the camera")
             path, padded = plan(res["obstacles"], res["robot"][:2], res["goal"])
             if path is None:
                 raise RuntimeError("no path from the robot to the goal")
@@ -291,6 +308,7 @@ async def main(camera_index=vision.CAMERA_INDEX):
     robot = None
     try:
         scene = setup(cap)
+        print(f"[run] {len(scene['obstacles'])} obstacles found")
         print("[run] R =\n", scene["R"])
         print("[run] path:", " -> ".join(f"({x:.0f},{y:.0f})" for x, y in scene["path"]))
         robot = await Thymio.connect()
