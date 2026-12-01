@@ -1,0 +1,314 @@
+"""
+run.py
+The whole system in one control loop: vision, global navigation, Kalman filter,
+motion control and local navigation.
+
+Run from the terminal (conda env thymio-bomr, Thymio Suite open, robot on):
+    python run.py               camera vision.CAMERA_INDEX
+    python run.py 0             another camera index
+Stop: middle button of the Thymio, or Ctrl+C. The motors are always set to 0.
+
+The notebook main.ipynb imports the same functions (setup, run, ...) so there is
+only one version of the loop.
+"""
+
+import asyncio
+import math
+import os
+import sys
+import time
+
+import cv2
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path += [os.path.join(HERE, "FilteringnMotionControl"), os.path.join(HERE, "local_navigation")]
+
+import config
+import global_nav_lib
+import vision
+import local_navigation as ln
+from config import TS, MAX_UNITS, AXLE_TO_CENTRE_MM, GOAL_RADIUS_MM, KIDNAP_DIST_MM
+from conversions import tr_actuators, invtr_actuators, wrap
+from filtering import ProjectThymio, motion_model, kalman
+from local_navigation import LocalNavigation
+from plotting import ellipse_points
+from thymio import Thymio
+
+from control import MotionController
+
+
+MAX_TIME = 180                 # s, safety stop
+CAMERA_TIMEOUT = 10            # s, waiting for the map, the robot and the goal
+
+ALPHAS = np.array([0.01, 25.0, 1e-6, 0.01])     # TODO (filtering): calibrated values
+Q0 = np.diag([0.01, 0.01, 1e-6])
+SIGMA0 = np.diag([1.0, 1.0, 1e-4])
+R_SAMPLES = 100                # camera poses used to calibrate R (robot standing still)
+R_FLOOR = np.diag([1e-2, 1e-2, 1e-6])           # avoids a singular R
+
+# motion control (see MotionController in control.py)
+CONTROL = dict(
+    # phase 1: turn on the spot
+    k_turn=2.0,                     # [rad/s per rad]
+    w_ramp=0.8,                     # ramp rate of the heading reference [rad/s]
+    turn_hold=0.5,                  # time after the ramp ends before the tolerance is checked [s]
+    w_max=1.2,                      # |omega| limit [rad/s]
+    w_min=0.2,                      # minimum |omega| outside the tolerance (motor dead band) [rad/s]
+    tol_heading=np.deg2rad(3.0),    # [rad]
+    # phase 2: follow the segment (cruise, then dock near the vertex)
+    dock_dist=70.0,                 # [mm]
+    v_cruise=60.0,                  # [mm/s]
+    v_dock=20.0,                    # [mm/s]
+    k_cruise=(0.02, 1.5),           # (k1 [rad/s per mm], k2 [rad/s per rad]) at v_cruise
+    k_dock=(0.06, 1.5),             # k1 scaled by v_cruise / v_dock: same closed-loop poles
+    tol_pos=10.0,                   # [mm]
+    settle_time=0.3,                # pause with motors off between phases [s]
+    # decisions under uncertainty: belief (True) or mean (False)
+    probabilistic=True,
+    eps_heading=0.05,               # heading reached: P(|theta - ref| > tol_heading) < eps_heading
+    eps_pos=0.05,                   # vertex reached:  P(|x - v_i| > tol_pos) < eps_pos
+    p_cruise=0.5,                   # cruise while P(|x - v_i| > dock_dist) >= p_cruise
+)
+
+
+# ---------------------------------------------------------------- poses
+def centre_to_axle(pose):
+    """Body centre (vision, navigation) -> wheel axle (Kalman filter)."""
+    x, y, th = pose
+    return np.array([x - AXLE_TO_CENTRE_MM * math.cos(th),
+                     y - AXLE_TO_CENTRE_MM * math.sin(th), th])
+
+
+def axle_to_centre(mu):
+    """Wheel axle (Kalman filter) -> body centre (vision, navigation)."""
+    x, y, th = mu
+    return (x + AXLE_TO_CENTRE_MM * math.cos(th),
+            y + AXLE_TO_CENTRE_MM * math.sin(th), th)
+
+
+# ---------------------------------------------------------------- camera and map
+def read_camera(cap, hom):
+    """Returns (vision result or None, debug image or None)."""
+    ok, frame = cap.read()
+    if not ok:
+        return None, None
+    return vision.process(frame, hom)
+
+
+def plan(obstacles, start_xy, goal):
+    """Global path from start_xy to goal. Returns (path or None, padded obstacles)."""
+    path, padded, _ = global_nav_lib.plan_path(obstacles, start_xy, goal, config.PADDING_MM,
+                                               config.MAP_SIZE, config.WALL_PADDING_MM)
+    return path, padded
+
+
+def calibrate_R(cap, hom, n=R_SAMPLES):
+    """Robot standing still: the spread of n camera poses (converted to the
+    wheel axle, as in the filter) is the measurement noise R."""
+    samples = []
+    while len(samples) < n:
+        r, _ = read_camera(cap, hom)
+        if r is not None and r["robot"] is not None:
+            z = centre_to_axle(r["robot"])
+            if samples:
+                z[2] = samples[0][2] + wrap(z[2] - samples[0][2])   # no 2*pi jumps
+            samples.append(z)
+    return np.cov(np.array(samples).T) + R_FLOOR
+
+
+def setup(cap, timeout=CAMERA_TIMEOUT):
+    """Robot standing still: wait until vision finds the map, the robot and the
+    goal, keep the map, obstacles and goal fixed, calibrate the camera noise R
+    and plan the first path.
+    Returns a dict (hom, obstacles, goal, start_pose, path, padded, R)."""
+    hom, reason, t0 = None, "no camera image", time.monotonic()
+    while time.monotonic() - t0 < timeout:
+        res, dbg = read_camera(cap, hom)
+        if dbg is not None:
+            cv2.imshow("Thymio", dbg)
+            cv2.waitKey(1)
+        if res is None:
+            reason = "corner markers not found"
+            continue
+        hom = res["homography"]
+        if res["robot"] is None:
+            reason = "robot not found"
+        elif res["goal"] is None:
+            reason = "goal not found"
+        else:
+            R = calibrate_R(cap, hom)
+            path, padded = plan(res["obstacles"], res["robot"][:2], res["goal"])
+            if path is None:
+                raise RuntimeError("no path from the robot to the goal")
+            return dict(hom=hom, obstacles=res["obstacles"], goal=res["goal"],
+                        start_pose=res["robot"], path=path, padded=padded, R=R)
+    raise RuntimeError(f"camera setup failed after {timeout} s: {reason}")
+
+
+def circle_polygon(centre, radius, n=12):
+    """Polygon containing a circle, so global navigation can plan around it."""
+    r = radius / math.cos(math.pi / n)
+    return [(centre[0] + r * math.cos(2 * math.pi * k / n),
+             centre[1] + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+
+
+def local_target(controller, local_nav):
+    """Waypoint given to local navigation. Waypoints inside the circle the robot
+    follows around the obstacle can never be reached (the robot would circle
+    forever), so the next waypoint outside the circle is used instead."""
+    path, i = controller.path, controller.target_ind
+    if local_nav.centre is not None:
+        R_circle = ln.OBSTACLE_RADIUS + ln.ROBOT_HALF_WIDTH + ln.MARGIN
+        while i < len(path) - 1 and math.dist(path[i], local_nav.centre) < R_circle:
+            i += 1
+    return path[min(i, len(path) - 1)]
+
+
+# ---------------------------------------------------------------- visualisation
+def draw_state(img, mu, sigma, local_nav):
+    """Filter pose, its 95% uncertainty ellipse and local navigation state."""
+    # filter estimate (axle -> body centre)
+    x, y, th = axle_to_centre(mu)
+    p = vision.mm_to_px((x, y))
+    tip = vision.mm_to_px((x + 60 * math.cos(th), y + 60 * math.sin(th)))
+    cv2.circle(img, p, 6, (0, 0, 0), -1)                 # black dot = filter
+    cv2.line(img, p, tip, (0, 0, 0), 2)                  # heading
+
+    # 95% uncertainty ellipse of the position (same as the filtering plots)
+    pts = ellipse_points(np.array([x, y]), sigma)
+    pts_px = np.array([vision.mm_to_px(q) for q in pts], dtype=np.int32)
+    cv2.polylines(img, [pts_px], True, (0, 0, 0), 1)
+
+    # local navigation
+    colour = (0, 0, 255) if local_nav.state == "LOCAL" else (0, 0, 0)
+    text = local_nav.state if local_nav.state == "GLOBAL" else \
+        f"LOCAL {local_nav.phase} {local_nav.side}"
+    cv2.putText(img, text, (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.6, colour, 2)
+    if local_nav.centre is not None:
+        R_circle = ln.OBSTACLE_RADIUS + ln.ROBOT_HALF_WIDTH + ln.MARGIN
+        c = vision.mm_to_px(local_nav.centre)
+        cv2.circle(img, c, int(ln.OBSTACLE_RADIUS * vision.PX_PER_MM), (0, 0, 255), 2)
+        cv2.circle(img, c, int(R_circle * vision.PX_PER_MM), (0, 0, 255), 1)
+    return img
+
+
+# ---------------------------------------------------------------- main loop
+async def run(robot, cap, scene, max_time=MAX_TIME, show=True):
+    """Drive from the start to the goal. Returns the log (one dict per step)."""
+    hom, goal = scene["hom"], scene["goal"]
+    obstacles = list(scene["obstacles"])         # + physical obstacles once avoided
+    path, padded = scene["path"], scene["padded"]
+
+    pt = ProjectThymio(TS, Q0, scene["R"], alphas=ALPHAS)
+    mu, sigma = centre_to_axle(scene["start_pose"]), SIGMA0.copy()
+    local_nav = LocalNavigation()
+    controller = MotionController(path, **CONTROL)
+    log = []
+    t_start = t_prev = time.monotonic()
+
+    def replan(start_xy):
+        """New path from start_xy; keeps the old one if planning fails."""
+        nonlocal path, padded, controller
+        new_path, new_padded = plan(obstacles, start_xy, goal)
+        if new_path is None:
+            print("[run] replanning failed, keeping the old path")
+            return
+        path, padded = new_path, new_padded
+        controller = MotionController(path, **CONTROL)
+
+    try:
+        while time.monotonic() - t_start < max_time:
+            t_loop = time.monotonic()
+
+            # 1. sensors
+            res, dbg = read_camera(cap, hom)
+            cam = res["robot"] if res is not None else None      # body centre, or None
+            prox = robot.read_prox()
+            u_meas = invtr_actuators(robot.read_wheel_speeds())  # (v, omega) really driven
+
+            # 2. filtering (state = axle)
+            pt.Ts, t_prev = t_loop - t_prev, t_loop
+            if cam is None:                                       # camera hidden
+                mu, sigma = motion_model(mu, sigma, u_meas, pt)
+            else:
+                z = centre_to_axle(cam)
+                z[2] = mu[2] + wrap(z[2] - mu[2])                 # no 2*pi jump
+                if math.dist(z[:2], mu[:2]) > KIDNAP_DIST_MM:     # kidnapping
+                    print("[run] kidnapping detected")
+                    mu, sigma = z, SIGMA0.copy()
+                    local_nav = LocalNavigation()
+                    replan(cam[:2])
+                else:
+                    mu, sigma = kalman(mu, sigma, u_meas, z, pt)
+            mu[2] = wrap(mu[2])
+            pose = axle_to_centre(mu)                             # body centre, for navigation
+
+            # 3. goal reached?
+            if controller.done or math.dist(pose[:2], goal) < GOAL_RADIUS_MM:
+                print("[run] goal reached")
+                break
+
+            # 4. local navigation (has priority)
+            was_local = local_nav.state == "LOCAL"
+            state, left, right = local_nav.update(prox, pose, local_target(controller, local_nav))
+            if was_local and state == "GLOBAL":                   # obstacle passed
+                # add it to the map, so the new path does not go back into it
+                obstacles.append(circle_polygon(local_nav.centre, ln.OBSTACLE_RADIUS))
+                replan(pose[:2])
+
+            # 5. global motion control
+            if state == "GLOBAL":
+                v, omega = controller.step(mu, sigma, t_loop)     # mm/s, rad/s
+                left, right = tr_actuators((v, omega))
+            left, right = np.clip([left, right], -MAX_UNITS, MAX_UNITS)
+            robot.set_wheel_speeds(left, right)
+
+            # 6. visualisation + log
+            if show and dbg is not None:
+                vision.draw_plan(dbg, padded, path)
+                draw_state(dbg, mu, sigma, local_nav)
+                cv2.imshow("Thymio", dbg)
+                cv2.waitKey(1)
+            log.append(dict(t=t_loop - t_start, dt=pt.Ts, mu=mu.copy(), sigma=sigma.copy(),
+                            cam=cam, prox=prox, state=state, phase=local_nav.phase,
+                            centre=local_nav.centre, left=left, right=right))
+
+            if robot.stop_requested():                            # emergency stop
+                print("[run] stopped with the button")
+                break
+            await robot.sleep(max(0.0, TS - (time.monotonic() - t_loop)))
+    finally:
+        robot.stop()
+    return log
+
+
+# ---------------------------------------------------------------- script entry
+async def main(camera_index=vision.CAMERA_INDEX):
+    cap = cv2.VideoCapture(camera_index)
+    if not cap.isOpened():
+        sys.exit(f"Could not open camera {camera_index} - try another index (0, 1, 2...).")
+    robot = None
+    try:
+        scene = setup(cap)
+        print("[run] R =\n", scene["R"])
+        print("[run] path:", " -> ".join(f"({x:.0f},{y:.0f})" for x, y in scene["path"]))
+        robot = await Thymio.connect()
+        print("[run] connected to the Thymio")
+        log = await run(robot, cap, scene)
+        dts = [e["dt"] for e in log[1:]]
+        if dts:
+            print(f"[run] {len(log)} steps, mean period {np.mean(dts):.3f} s, max {max(dts):.3f} s")
+    finally:
+        if robot is not None:
+            await robot.close()
+        cap.release()
+        cv2.destroyAllWindows()
+
+
+if __name__ == "__main__":
+    index = int(sys.argv[1]) if len(sys.argv) > 1 else vision.CAMERA_INDEX
+    try:
+        asyncio.run(main(index))
+    except KeyboardInterrupt:
+        print("[run] interrupted")
