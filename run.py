@@ -292,10 +292,10 @@ async def run(robot, cap, scene, max_time=MAX_TIME, show=True):
             # 4. local navigation (has priority)
             was_local = local_nav.state == "LOCAL"
             state, left, right = local_nav.update(prox, pose, local_target(controller, local_nav, pose))
-            if was_local and state == "GLOBAL":                   # obstacle passed
+            #if was_local and state == "GLOBAL":                   # obstacle passed
                 # add it to the map, so the new path does not go back into it
-                obstacles.append(circle_polygon(local_nav.centre, ln.OBSTACLE_RADIUS))
-                replan(pose[:2])
+                #obstacles.append(circle_polygon(local_nav.centre, ln.OBSTACLE_RADIUS))
+                #replan(pose[:2])
 
             # 5. global motion control
             if state == "GLOBAL":
