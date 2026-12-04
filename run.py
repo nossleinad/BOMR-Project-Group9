@@ -43,7 +43,7 @@ CAMERA_TIMEOUT = 10            # s, waiting for the map, the robot and the goal
 CAMERA_WARMUP = 30
 GOAL_MOVED_MM = 40             # the goal seen by the camera is this far from the current one: it was moved
 GOAL_STABLE_FRAMES = 10        # ... and stays at its new place this many frames in a row (not while carried)
-
+SKIP_MARGIN_MM = 20.0          # waypoints this close to the robot's orbit are skipped
 
 
 
@@ -172,14 +172,15 @@ def circle_polygon(centre, radius, n=12):
              centre[1] + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
 
 
-def local_target(controller, local_nav):
-    """Waypoint given to local navigation. Waypoints inside the circle the robot
-    follows around the obstacle can never be reached (the robot would circle
-    forever), so the next waypoint outside the circle is used instead."""
+def local_target(controller, local_nav, pose):
+    """Waypoint given to local navigation. A waypoint inside (or on) the orbit
+    the robot is driving around the obstacle can never be reached: the robot
+    would circle forever. So the next waypoint outside the orbit is used."""
     path, i = controller.path, controller.target_ind
     if local_nav.centre is not None:
-        R_circle = ln.OBSTACLE_RADIUS + ln.ROBOT_HALF_WIDTH + ln.MARGIN
-        while i < len(path) - 1 and math.dist(path[i], local_nav.centre) < R_circle:
+        orbit = math.dist(pose[:2], local_nav.centre)       # robot's real distance to the centre
+        while i < len(path) - 1 and \
+                math.dist(path[i], local_nav.centre) < orbit + SKIP_MARGIN_MM:
             i += 1
     return path[min(i, len(path) - 1)]
 
@@ -290,7 +291,7 @@ async def run(robot, cap, scene, max_time=MAX_TIME, show=True):
 
             # 4. local navigation (has priority)
             was_local = local_nav.state == "LOCAL"
-            state, left, right = local_nav.update(prox, pose, local_target(controller, local_nav))
+            state, left, right = local_nav.update(prox, pose, local_target(controller, local_nav, pose))
             if was_local and state == "GLOBAL":                   # obstacle passed
                 # add it to the map, so the new path does not go back into it
                 obstacles.append(circle_polygon(local_nav.centre, ln.OBSTACLE_RADIUS))

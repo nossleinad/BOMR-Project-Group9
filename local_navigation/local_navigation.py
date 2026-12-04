@@ -6,30 +6,30 @@ States: GLOBAL (follow the path) <-> LOCAL (go around the obstacle)
 
 import math
 
-ENTER_THRESHOLD = 1000     # prox value at ~75 mm -> switch to LOCAL
-EXIT_THRESHOLD = 800      # lower than ENTER_THRESHOLD (hysteresis)
-DANGER_THRESHOLD = 1000    # ~40 mm -> turn on the spot
+ENTER_THRESHOLD = 1695     # prox value at ~75 mm -> switch to LOCAL
+EXIT_THRESHOLD = 1200      # lower than ENTER_THRESHOLD (hysteresis)
+DANGER_THRESHOLD = 2946    # ~40 mm -> turn on the spot
 MIN_LOCAL_STEPS = 5        # minimum number of steps spent in LOCAL
 
-OBSTACLE_RADIUS = 34.0     # mm
+OBSTACLE_RADIUS = 35.0     # mm
 ROBOT_HALF_WIDTH = 56.0    # mm, body centre -> side
-MARGIN = 20              # mm
+MARGIN = 10              # mm
 
 TURN_SPEED = 100           # motor units, TURN_AWAY phase
 ARC_SPEED = 100            # motor units, ARC phase
 
 REACH_RADIUS = 30.0        # mm
 
-K_RADIAL = 0.05                   # rad/mm
+K_RADIAL = 0.05                  # rad/mm
 MAX_CORRECTION = math.radians(60)  # rad
-K_HEADING = 120                    # motor units/rad
+K_HEADING = 150                    # motor units/rad
 W_MAX = 150                        # motor units
 
 SENSOR_ANGLES_DEG = [40, 20, 0, -20, -40]  # sensors 0..4, + = left
-SENSOR_OFFSET = 55.0                       # mm, body centre -> front sensors (TODO: measure)
+SENSOR_OFFSET = 80.0                       # mm, body centre -> front sensors 
 MEASURE_THRESHOLD = 1900
-PROX_A = -39.605                           # value = PROX_A * d + PROX_B, d in mm
-PROX_B = 5105.4
+PROX_A = -35.76                           # value = PROX_A * d + PROX_B, d in mm
+PROX_B = 4376.5
 PROX_MIN_MM = 35.0                         # valid range of the calibration
 PROX_MAX_MM = 85.0
 
