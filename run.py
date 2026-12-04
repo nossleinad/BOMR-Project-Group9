@@ -41,6 +41,8 @@ from control import MotionController
 MAX_TIME = 180                 # s, safety stop
 CAMERA_TIMEOUT = 10            # s, waiting for the map, the robot and the goal
 CAMERA_WARMUP = 30
+GOAL_MOVED_MM = 40             # the goal seen by the camera is this far from the current one: it was moved
+GOAL_STABLE_FRAMES = 10        # ... and stays at its new place this many frames in a row (not while carried)
 
 
 
@@ -224,14 +226,18 @@ async def run(robot, cap, scene, max_time=MAX_TIME, show=True):
     log = []
     t_start = t_prev = time.monotonic()
 
-    def replan(start_xy):
-        """New path from start_xy; keeps the old one if planning fails."""
-        nonlocal path, padded, controller
-        new_path, new_padded = plan(obstacles, start_xy, goal)
+    goal_candidate, goal_count = None, 0         # new goal position waiting to be confirmed
+
+    def replan(start_xy, new_goal=None):
+        """New path from start_xy (to new_goal if given); keeps the old path and
+        goal if planning fails."""
+        nonlocal path, padded, controller, goal
+        target = goal if new_goal is None else new_goal
+        new_path, new_padded = plan(obstacles, start_xy, target)
         if new_path is None:
             print("[run] replanning failed, keeping the old path")
             return
-        path, padded = new_path, new_padded
+        path, padded, goal = new_path, new_padded, target
         controller = MotionController(path, **CONTROL)
 
     try:
@@ -262,6 +268,20 @@ async def run(robot, cap, scene, max_time=MAX_TIME, show=True):
                     mu, sigma = kalman(mu, sigma, u_meas, z, pt)
             mu[2] = wrap(mu[2])
             pose = axle_to_centre(mu)                             # body centre, for navigation
+
+            # 2b. goal moved? (replan once it has stayed at its new place for a few frames)
+            seen = res["goal"] if res is not None else None
+            if seen is not None and math.dist(seen, goal) > GOAL_MOVED_MM:
+                if goal_candidate is not None and math.dist(seen, goal_candidate) < GOAL_MOVED_MM / 2:
+                    goal_count += 1
+                else:
+                    goal_candidate, goal_count = seen, 1
+                if goal_count >= GOAL_STABLE_FRAMES and local_nav.state == "GLOBAL":
+                    print(f"[run] goal moved to ({seen[0]:.0f}, {seen[1]:.0f}), replanning")
+                    replan(pose[:2], seen)
+                    goal_candidate, goal_count = None, 0
+            else:
+                goal_candidate, goal_count = None, 0
 
             # 3. goal reached?
             if controller.done or math.dist(pose[:2], goal) < GOAL_RADIUS_MM:
