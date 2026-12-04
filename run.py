@@ -237,6 +237,7 @@ async def run(robot, cap, scene, max_time=MAX_TIME, show=True):
     try:
         while time.monotonic() - t_start < max_time:
             t_loop = time.monotonic()
+            controller.probabilistic = True
 
             # 1. sensors
             res, dbg = read_camera(cap, hom)
@@ -246,7 +247,8 @@ async def run(robot, cap, scene, max_time=MAX_TIME, show=True):
 
             # 2. filtering (state = axle)
             pt.Ts, t_prev = t_loop - t_prev, t_loop
-            if cam is None:                                       # camera hidden
+            if cam is None:
+                controller.probabilistic = False                                       # camera hidden
                 mu, sigma = motion_model(mu, sigma, u_meas, pt)
             else:
                 z = centre_to_axle(cam)
