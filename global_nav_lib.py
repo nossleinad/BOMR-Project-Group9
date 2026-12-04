@@ -33,7 +33,7 @@ def pad_obstacles(obstacles, padding, map_size, wall_padding=None):
     """
     if wall_padding is None:
         wall_padding = padding
-    grown = [Polygon(o).buffer(padding, cap_style='flat')
+    grown = [Polygon(o).buffer(padding, join_style='mitre', mitre_limit=10.0)
              for o in obstacles if len(o) >= 3]  # a polygon needs at least 3 corners
     blocked = unary_union(grown)
     workspace = box(wall_padding, wall_padding,

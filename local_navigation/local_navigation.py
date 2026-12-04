@@ -13,14 +13,14 @@ MIN_LOCAL_STEPS = 5        # minimum number of steps spent in LOCAL
 
 OBSTACLE_RADIUS = 35.0     # mm
 ROBOT_HALF_WIDTH = 56.0    # mm, body centre -> side
-MARGIN = 10              # mm
+MARGIN = 15              # mm
 
 TURN_SPEED = 100           # motor units, TURN_AWAY phase
 ARC_SPEED = 100            # motor units, ARC phase
 
 REACH_RADIUS = 30.0        # mm
 
-K_RADIAL = 0.05                  # rad/mm
+K_RADIAL = 0.025                  # rad/mm
 MAX_CORRECTION = math.radians(60)  # rad
 K_HEADING = 150                    # motor units/rad
 W_MAX = 150                        # motor units
