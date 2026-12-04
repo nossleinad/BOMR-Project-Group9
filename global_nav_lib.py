@@ -24,7 +24,7 @@ def pad_obstacles(obstacles, padding, map_size, wall_padding=None):
 
     buffer(padding): exact growing = rounded corners (disc of radius `padding` around each corner),
         drawn with many small segments -> many useless graph nodes.
-    join_style="mitre", mitre_limit=1.0: each corner is instead cut flat by ONE segment tangent to
+    join_style="bevel": each corner is instead cut flat by ONE segment tangent to
         that disc -> 2 corners per original corner, and the shape still contains the exact
         rounded one (never closer than `padding` to the obstacle).
     unary_union: obstacles whose padded shapes overlap are merged into one.
@@ -33,7 +33,7 @@ def pad_obstacles(obstacles, padding, map_size, wall_padding=None):
     """
     if wall_padding is None:
         wall_padding = padding
-    grown = [Polygon(o).buffer(padding, join_style="mitre", mitre_limit=1.0)
+    grown = [Polygon(o).buffer(padding,cap_style="flat", join_style="bevel")
              for o in obstacles if len(o) >= 3]  # a polygon needs at least 3 corners
     blocked = unary_union(grown)
     workspace = box(wall_padding, wall_padding,
