@@ -17,6 +17,7 @@ import math
 import os
 import sys
 import time
+from datetime import datetime
 
 import cv2
 import numpy as np
@@ -28,6 +29,7 @@ import config
 import global_nav_lib
 import vision
 import local_navigation as ln
+import conversions
 from config import TS, MAX_UNITS, AXLE_TO_CENTRE_MM, GOAL_RADIUS_MM, KIDNAP_DIST_MM
 from conversions import tr_actuators, invtr_actuators, wrap
 from filtering import ProjectThymio, motion_model, kalman
@@ -214,8 +216,10 @@ def draw_state(img, mu, sigma, local_nav):
 
 
 # ---------------------------------------------------------------- main loop
-async def run(robot, cap, scene, max_time=MAX_TIME, show=True):
-    """Drive from the start to the goal. Returns the log (one dict per step)."""
+async def run(robot, cap, scene, max_time=MAX_TIME, show=True, log=None):
+    """Drive from the start to the goal. Returns the log (one dict per step).
+    Pass your own list as log to keep the steps even if the run is interrupted."""
+    log = [] if log is None else log
     hom, goal = scene["hom"], scene["goal"]
     obstacles = list(scene["obstacles"])         # + physical obstacles once avoided
     path, padded = scene["path"], scene["padded"]
@@ -224,7 +228,6 @@ async def run(robot, cap, scene, max_time=MAX_TIME, show=True):
     mu, sigma = centre_to_axle(scene["start_pose"]), SIGMA0.copy()
     local_nav = LocalNavigation()
     controller = MotionController(path, **CONTROL)
-    log = []
     t_start = t_prev = time.monotonic()
 
     goal_candidate, goal_count = None, 0         # new goal position waiting to be confirmed
@@ -250,7 +253,9 @@ async def run(robot, cap, scene, max_time=MAX_TIME, show=True):
             res, dbg = read_camera(cap, hom)
             cam = res["robot"] if res is not None else None      # body centre, or None
             prox = robot.read_prox()
-            u_meas = invtr_actuators(robot.read_wheel_speeds())  # (v, omega) really driven
+            wheels = robot.read_wheel_speeds()                    # raw readings [units], logged
+            u_meas = invtr_actuators(wheels)                      # (v, omega) really driven
+            kidnapped = False
 
             # 2. filtering (state = axle)
             pt.Ts, t_prev = t_loop - t_prev, t_loop
@@ -262,6 +267,7 @@ async def run(robot, cap, scene, max_time=MAX_TIME, show=True):
                 z[2] = mu[2] + wrap(z[2] - mu[2])                 # no 2*pi jump
                 if math.dist(z[:2], mu[:2]) > KIDNAP_DIST_MM:     # kidnapping
                     print("[run] kidnapping detected")
+                    kidnapped = True
                     mu, sigma = z, SIGMA0.copy()
                     local_nav = LocalNavigation()
                     replan(cam[:2])
@@ -312,7 +318,8 @@ async def run(robot, cap, scene, max_time=MAX_TIME, show=True):
                 cv2.waitKey(1)
             log.append(dict(t=t_loop - t_start, dt=pt.Ts, mu=mu.copy(), sigma=sigma.copy(),
                             cam=cam, prox=prox, state=state, phase=local_nav.phase,
-                            centre=local_nav.centre, left=left, right=right))
+                            centre=local_nav.centre, left=left, right=right,
+                            wheels=wheels, kidnap=kidnapped))
 
             if robot.stop_requested():                            # emergency stop
                 print("[run] stopped with the button")
@@ -323,12 +330,41 @@ async def run(robot, cap, scene, max_time=MAX_TIME, show=True):
     return log
 
 
+# ---------------------------------------------------------------- log file
+LOG_DIR = os.path.join(HERE, "logs")
+
+
+def save_log(log, scene, path=None):
+    """Write the run to an .npz file (one row per control step), plus the
+    parameters it ran with. FilteringnMotionControl/calibrate_motion_noise.py
+    reads it. Returns the path."""
+    if path is None:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        path = os.path.join(LOG_DIR, datetime.now().strftime("run_%Y%m%d_%H%M%S.npz"))
+    nan3 = np.full(3, np.nan)
+    np.savez(path,
+             t=np.array([e["t"] for e in log]),
+             dt=np.array([e["dt"] for e in log]),
+             wheels=np.array([e["wheels"] for e in log], dtype=float),      # raw readings [units]
+             cam=np.array([nan3 if e["cam"] is None else np.asarray(e["cam"], dtype=float)
+                           for e in log]),                                   # body centre, NaN = not seen
+             kidnap=np.array([e["kidnap"] for e in log], dtype=bool),
+             mu=np.array([e["mu"] for e in log]),
+             sigma=np.array([e["sigma"] for e in log]),
+             cmd=np.array([[e["left"], e["right"]] for e in log], dtype=float),
+             state=np.array([e["state"] for e in log], dtype=str),
+             # parameters of this run
+             R=scene["R"], alphas=ALPHAS, Q0=Q0, Ts=TS, S=conversions.S, D=conversions.D,
+             axle_to_centre=AXLE_TO_CENTRE_MM)
+    return path
+
+
 # ---------------------------------------------------------------- script entry
 async def main(camera_index=vision.CAMERA_INDEX):
     cap = cv2.VideoCapture(camera_index)
     if not cap.isOpened():
         sys.exit(f"Could not open camera {camera_index} - try another index (0, 1, 2...).")
-    robot = None
+    robot, scene, log = None, None, []
     try:
         scene = setup(cap)
         print(f"[run] {len(scene['obstacles'])} obstacles found")
@@ -336,7 +372,7 @@ async def main(camera_index=vision.CAMERA_INDEX):
         print("[run] path:", " -> ".join(f"({x:.0f},{y:.0f})" for x, y in scene["path"]))
         robot = await Thymio.connect()
         print("[run] connected to the Thymio")
-        log = await run(robot, cap, scene)
+        await run(robot, cap, scene, log=log)
         dts = [e["dt"] for e in log[1:]]
         if dts:
             print(f"[run] {len(log)} steps, mean period {np.mean(dts):.3f} s, max {max(dts):.3f} s")
@@ -345,6 +381,8 @@ async def main(camera_index=vision.CAMERA_INDEX):
             await robot.close()
         cap.release()
         cv2.destroyAllWindows()
+        if log:                                   # also after Ctrl+C or the stop button
+            print(f"[run] log saved to {save_log(log, scene)}")
 
 
 if __name__ == "__main__":

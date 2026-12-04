@@ -28,6 +28,16 @@ class ProjectThymio:
 
 
     def lm(self, mu, input):
+        A, V = self.jacobians(mu, input)
+        v, omega = input
+        M = np.diag([self.alphas[0]*v**2 + self.alphas[1]*omega**2,
+                     self.alphas[2]*v**2 + self.alphas[3]*omega**2])
+        Q = V@M@np.transpose(V)+self.Q0
+
+        return A, self.C, Q, self.R
+
+    def jacobians(self, mu, input):
+        """A = d(predict)/d(state), V = d(predict)/d(input [v, omega])."""
         theta, v, omega, Ts, ctp, stp, cos_diff, sin_diff = self.process_state_input(mu, input)
 
         if abs(omega) > OMEGA_EPS:
@@ -46,11 +56,7 @@ class ProjectThymio:
             V = np.array([[Ts*cm, -0.5*v*Ts**2*sm],
                           [Ts*sm, 0.5*v*Ts**2*cm],
                           [0, Ts]])
-        M = np.diag([self.alphas[0]*v**2 + self.alphas[1]*omega**2,
-                     self.alphas[2]*v**2 + self.alphas[3]*omega**2])
-        Q = V@M@np.transpose(V)+self.Q0
-
-        return A, self.C, Q, self.R
+        return A, V
 
     def predict(self, mu, input):
         theta, v, omega, Ts, ctp, stp, cos_diff, sin_diff = self.process_state_input(mu, input)
