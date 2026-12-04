@@ -11,15 +11,15 @@ Conventions (agreed between vision and global navigation):
 
 # Map: rectangle whose corners are the CENTRES of the 4 corner ArUco markers (IDs 0-3, the
 # homography maps the marker centres to the map corners), NOT the size of the sheet.
-MAP_W_MM = 976
-MAP_H_MM = 413
+MAP_W_MM = 1070
+MAP_H_MM = 725
 MAP_SIZE = (MAP_W_MM, MAP_H_MM)
 
 # Thymio geometry:
 # Thymio body is ~110 x 112 mm. Radius measured from the body centre:
 #   56 mm = half the body length/width -> safe when driving straight past an obstacle,
 #   but the rear corners (~79 mm from the centre) can clip an obstacle when turning near one.
-ROBOT_RADIUS_MM = 56
+ROBOT_RADIUS_MM = 85
 AXLE_TO_CENTRE_MM = 24.5       # measure (wheel axle -> body centre / marker)
 
 # Vision / localisation / control errors. 20 mm (not 10) because vision simplifies each obstacle

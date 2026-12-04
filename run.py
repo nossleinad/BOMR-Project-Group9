@@ -49,7 +49,7 @@ SKIP_MARGIN_MM = 20.0          # waypoints this close to the robot's orbit are s
 
 
 
-ALPHAS = np.array([0.01, 25.0, 1e-6, 0.01])     # TODO (filtering): calibrated values
+ALPHAS = np.array([0.0176, 2.31e+05, 5.95e-06, 0.409])     # TODO (filtering): calibrated values
 Q0 = np.diag([0.01, 0.01, 1e-6])
 SIGMA0 = np.diag([1.0, 1.0, 1e-4])
 R_SAMPLES = 100                # camera poses used to calibrate R (robot standing still)

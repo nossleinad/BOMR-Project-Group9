@@ -15,6 +15,12 @@ class Thymio:
         client = ClientAsync()
         node = await client.wait_for_node()
         await node.lock()
+        # Switch off the red LEDs of the two ground sensors (calling the native
+        # function also disables the firmware's automatic LED feedback).
+        error = await node.compile("call leds.prox.v(0, 0)")
+        if error is not None:
+            raise RuntimeError(f"Thymio compile error: {error['error_msg']}")
+        await node.run()
         await node.wait_for_variables(cls.VARIABLES)
         return cls(client, node)
 

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-S = 0.329605  # mm/s per Thymio speed unit
+S = 0.334129  # mm/s per Thymio speed unit
 D = 95                  # wheel base [mm]
 
 
