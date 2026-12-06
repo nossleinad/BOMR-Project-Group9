@@ -3,7 +3,7 @@ run.py
 The whole system in one control loop: vision, global navigation, Kalman filter,
 motion control and local navigation.
 
-Run from the terminal (conda env thymio-bomr, Thymio Suite open, robot on):
+Run from the terminal (packages from requirements.txt, Thymio Suite open, robot on):
     python run.py               camera vision.CAMERA_INDEX
     python run.py 0             another camera index
 Stop: middle button of the Thymio, or Ctrl+C. The motors are always set to 0.

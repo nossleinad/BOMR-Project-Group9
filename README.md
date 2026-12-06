@@ -3,21 +3,17 @@
 ## Setup
 
 ```bash
-conda env create -f environment.yml
-conda activate thymio-bomr
+pip install -r requirements.txt
 python main.py          # camera 1 -> vision -> global path, drawn live (r = replan, e = graph, q = quit)
 python main.py 0        # other camera index
 python main.py map.png  # image file -> writes main_debug.png
 python vision.py        # vision alone (camera 1, or an image file as argument)
 ```
 
-`environment.yml` is the **one environment for every part** (vision, global/local navigation,
-filtering, motion control, notebooks); versions are pinned. In VS Code / Jupyter pick the
-interpreter or kernel `thymio-bomr`. Filtering tests: `cd FilteringnMotionControl && python test_project.py`.
-
-- numpy uses **OpenBLAS**, not MKL (`libblas=*=*openblas`): with MKL, `np.linalg` (Kalman filter,
-  extremitypathfinder) crashed Python on Windows without any error message.
-- Adding a package: add it to `environment.yml` (pinned), then `conda env update -f environment.yml --prune`.
+`requirements.txt` lists the packages of every part (vision, global/local navigation,
+filtering, motion control, notebooks); any Python 3.10 or newer works, a virtual environment is
+optional. Only extremitypathfinder is pinned (2.8.0: 3.0.0 returns paths through some obstacles).
+Filtering tests: `cd FilteringnMotionControl && python test_project.py`.
 
 ## Files
 
