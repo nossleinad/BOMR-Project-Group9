@@ -6,7 +6,7 @@ They are not used by `run.py`. Every map is drawn from a seed, so any figure can
 | File | What it does |
 | --- | --- |
 | `map_tools.py` | Random maps like ours (A0 sheet 1070 x 725 mm, 3 to 5 convex obstacles of about 150 x 200 mm, no corner under 40°), path checks with shapely, drawing |
-| `own_planner.py` | Our first planner: same padding, our own visibility graph and A* (course style). Used as the reference |
+| `own_planner.py` | From-scratch planner: same padding, our own visibility graph and A* (course style). Used as the reference |
 | `validate_planner.py` | 1000 maps: `global_nav_lib` against `own_planner`, same length expected, library path checked against the free space |
 | `library_internals.py` | Figures of how extremitypathfinder works (extremities, angular sweep, angle code, A* against Dijkstra), with the counts averaged on 1000 maps |
 | `scaling.py` | Planning time of both planners from 4 to 128 obstacles, graph sizes, growth exponents |

@@ -1,10 +1,4 @@
-"""Our own planner, written before choosing the library, used as a reference to validate it.
-
-Same padding as global_nav_lib.py (shapely), then our own visibility graph and A*, written like
-the A* of the course exercise (session 5): came_from, g_costs, open_set with heapq.
-The graph keeps every corner of the free space and links every pair of corners that see each
-other, so it is bigger than the library's graph but simple to check by hand.
-"""
+# From-scratch planner, course style: every corner is a node, every visible pair an edge, then A*.
 from heapq import heappush, heappop
 
 import numpy as np
@@ -18,8 +12,8 @@ from global_nav_lib import MITRE_LIMIT
 EPS = 1e-3  # mm
 
 
+# Same padding as global_nav_lib.pad_obstacles.
 def pad(obstacles, padding, map_size, wall_padding=0, mitre_limit=MITRE_LIMIT):
-    """Same recipe as global_nav_lib.pad_obstacles, with the mitre limit as a parameter."""
     obstacles = [o for o in obstacles if len(o) >= 3]
     grown = [Polygon(o).buffer(padding, join_style="mitre", mitre_limit=mitre_limit) for o in obstacles]
     blocked = unary_union(grown)
@@ -69,8 +63,8 @@ def a_star(graph, S, G):
     return path[::-1]
 
 
+# Returns (path or None, blocked geometry, free space).
 def plan_path(obstacles, start, goal, padding, map_size, wall_padding=0, mitre_limit=MITRE_LIMIT):
-    """Same outputs as global_nav_lib.plan_path: (path or None, blocked geometry, free space)."""
     blocked, free_space = pad(obstacles, padding, map_size, wall_padding, mitre_limit)
     start, goal = tuple(map(float, start)), tuple(map(float, goal))
     free_tol = free_space.buffer(EPS)

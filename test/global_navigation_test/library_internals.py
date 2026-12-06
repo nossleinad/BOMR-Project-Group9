@@ -1,15 +1,5 @@
-"""Figures and numbers on how extremitypathfinder works, drawn with the library's own functions.
-
-    graphs.png       our graph (every corner, every visible pair) next to the library's graph
-                     (extremities only, pairs "in front" of each other removed)
-    sweep.png        one extremity: what the library does with every other extremity
-                     (behind its two edges, in front of it, hidden by an edge, visible)
-    pseudo_angle.png the angle code used instead of atan2 to sort the directions
-    search.png       one query: A* against Dijkstra on the library graph, nodes opened
-    internals_summary.json  the same counts averaged on N random maps
-
-    python library_internals.py          # 1000 maps for the averages
-"""
+# Figures and counts of how extremitypathfinder works, drawn with its own functions.
+# python library_internals.py [n_maps]   (default 1000, results in results/internals/)
 import heapq
 import json
 import math
@@ -40,8 +30,8 @@ def free_space_of(obstacles):
     return global_nav_lib.pad_obstacles(obstacles, PADDING, mt.MAP_SIZE, WALL)[1]
 
 
+# Same steps as global_nav_lib.plan_path, keeping the library object.
 def environment(obstacles, start):
-    """Same steps as global_nav_lib.plan_path: free space piece of the robot -> library."""
     blocked, free = global_nav_lib.pad_obstacles(obstacles, PADDING, mt.MAP_SIZE, WALL)
     region = orient([p for p in mt.polygons_of(free) if p.buffer(1e-3).covers(Point(start))][0], 1.0)
     env = PolygonEnvironment()
@@ -56,8 +46,8 @@ def own_graph(region):
     return corners, edges
 
 
+# The other extremities seen from `origin`, split as the library's compute_graph does.
 def sweep_classes(env, origin):
-    """Every other extremity seen from `origin`, sorted as compute_graph does it."""
     reprs = env.reprs_n_distances[origin][0]
     dists = env.reprs_n_distances[origin][1]
     others = {int(i) for i in env.extremity_indices if i != origin and dists[i] > 0}
@@ -70,8 +60,8 @@ def sweep_classes(env, origin):
     return {"visible": visible, "hidden": hidden, "behind": behind, "in front": in_front}, (n1, n2)
 
 
+# A* (heuristic=True) or Dijkstra on the library graph: (path, nodes opened).
 def search_counts(graph, start, goal, coords, heuristic=True):
-    """A* (heuristic=True) or Dijkstra on the library graph: (path, nodes opened)."""
     h = (lambda i: math.dist(coords[i], coords[goal])) if heuristic else (lambda i: 0.0)
     g, came, opened, heap = {start: 0.0}, {}, [], [(h(start), 0.0, start)]
     done = set()
@@ -107,8 +97,8 @@ def draw_base(ax, obstacles, blocked, title):
     ax.set_title(title, fontsize=10)
 
 
+# First 4-obstacle map with an extremity showing every sweep case at least twice.
 def pick_example(max_seed=300):
-    """A map with a few obstacles and an extremity that shows all four cases of the sweep."""
     best = None
     for seed in range(1, max_seed):
         m = mt.random_map(seed, free_space_of)
@@ -125,17 +115,13 @@ def pick_example(max_seed=300):
     return best[1], best[2]
 
 
-def figures(seed, origin):
-    obstacles, start, goal = mt.random_map(seed, free_space_of)
-    env, blocked, region = environment(obstacles, start)
+def plot_graphs(env, obstacles, blocked, region):
     coords = env.coords
-
-    # graphs: ours against the library's
     corners, own_edges = own_graph(region)
     lib_edges = list(env.graph.edges)
     fig, axes = plt.subplots(1, 2, figsize=(14, 5))
     draw_base(axes[0], obstacles, blocked,
-              f"Our graph: {len(corners)} corners, {len(own_edges)} edges (every visible pair)")
+              f"From-scratch graph: {len(corners)} corners, {len(own_edges)} edges (every visible pair)")
     for a, b in own_edges:
         axes[0].plot(*zip(a, b), color="#1f77b4", lw=0.5, alpha=0.5)
     axes[0].plot(*zip(*corners), "o", color="#1f77b4", ms=4)
@@ -152,13 +138,16 @@ def figures(seed, origin):
     fig.tight_layout()
     fig.savefig(OUT / "graphs.png", dpi=120)
     plt.close(fig)
+    return len(corners), len(own_edges), len(lib_edges)
 
-    # sweep from one extremity
+
+def plot_sweep(env, obstacles, blocked, origin):
+    coords = env.coords
     classes, (n1, n2) = sweep_classes(env, origin)
     o = coords[origin]
     fig, ax = plt.subplots(figsize=(9, 6.2))
     draw_base(ax, obstacles, blocked, "Angular sweep from one extremity")
-    for nb in (n1, n2):                                     # its two edges, extended
+    for nb in (n1, n2):
         d = coords[nb] - o
         ax.plot(*zip(o, o + d), color="k", lw=2)
         ax.plot(*zip(o, o - 3000 * d / np.linalg.norm(d)), color="#ff7f0e", lw=1, ls=":")
@@ -166,8 +155,8 @@ def figures(seed, origin):
     lo, hi = sorted((a1, a2))
     if hi - lo > 180:
         lo, hi = hi, lo + 360
-    ax.add_patch(Wedge(o, 2000, lo, hi, color="0.85", alpha=0.6, zorder=0))              # behind
-    ax.add_patch(Wedge(o, 2000, lo + 180, hi + 180, color="#ffe0c2", alpha=0.6, zorder=0))  # in front
+    ax.add_patch(Wedge(o, 2000, lo, hi, color="0.85", alpha=0.6, zorder=0))
+    ax.add_patch(Wedge(o, 2000, lo + 180, hi + 180, color="#ffe0c2", alpha=0.6, zorder=0))
     for name, idxs in classes.items():
         for k, i in enumerate(sorted(idxs)):
             ax.plot(*zip(o, coords[i]), color=COLOURS[name], lw=1.2,
@@ -182,8 +171,10 @@ def figures(seed, origin):
     fig.tight_layout()
     fig.savefig(OUT / "sweep.png", dpi=120)
     plt.close(fig)
+    return {k: len(v) for k, v in classes.items()}
 
-    # one query: A* against Dijkstra
+
+def plot_search(env, obstacles, blocked, start, goal):
     env.find_shortest_path(start, goal, free_space_after=False)
     graph, qc = env.temp_graph, env._coords_tmp
     s, g = env._idx_start_tmp, env._idx_goal_tmp
@@ -204,22 +195,49 @@ def figures(seed, origin):
     fig.tight_layout()
     fig.savefig(OUT / "search.png", dpi=120)
     plt.close(fig)
-    return {"seed": seed, "corners": len(corners), "own_edges": len(own_edges),
-            "extremities": len(env.extremity_indices), "library_edges": len(lib_edges),
-            "sweep": {k: len(v) for k, v in classes.items()}, "opened": counts}
+    return counts
 
 
+def figures(seed, origin):
+    obstacles, start, goal = mt.random_map(seed, free_space_of)
+    env, blocked, region = environment(obstacles, start)
+    corners, own_edges, lib_edges = plot_graphs(env, obstacles, blocked, region)
+    sweep = plot_sweep(env, obstacles, blocked, origin)
+    opened = plot_search(env, obstacles, blocked, start, goal)
+    return {"seed": seed, "corners": corners, "own_edges": own_edges,
+            "extremities": len(env.extremity_indices), "library_edges": lib_edges,
+            "sweep": sweep, "opened": opened}
+
+
+# The library's direction index: quarter of the circle (0 to 3) + how far into that quarter (0 to 1).
 def pseudo_angle():
-    t = np.linspace(0, 2 * np.pi, 721)[:-1]
-    r = [_compute_repr_n_dist(np.array([math.cos(a), math.sin(a)]))[0] for a in t]
-    fig, ax = plt.subplots(figsize=(6, 3.6))
-    ax.plot(np.degrees(t), r, color="#d62728", lw=2, label="library code (no trigonometry)")
-    ax.plot(np.degrees(t), np.degrees(t) / 90, color="0.5", ls="--", label="angle / 90°")
-    ax.set_xticks([0, 90, 180, 270, 360])
-    ax.set_xlabel("direction [deg]")
-    ax.set_ylabel("code in [0, 4)")
-    ax.set_title("Same order as the angle, computed from dx, dy only", fontsize=10)
-    ax.legend(fontsize=8)
+    examples = [20, 70, 135, 200, 300]
+    index = lambda deg: _compute_repr_n_dist(np.array([math.cos(math.radians(deg)),
+                                                      math.sin(math.radians(deg))]))[0]
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(11, 4.4), gridspec_kw={"width_ratios": [1, 1.3]})
+    for q, colour in enumerate(["#e8f1fa", "#fdf0e3", "#e8f1fa", "#fdf0e3"]):
+        ax.add_patch(Wedge((0, 0), 1, 90 * q, 90 * (q + 1), color=colour))
+        mid = math.radians(90 * q + 45)
+        ax.text(0.55 * math.cos(mid), 0.55 * math.sin(mid), f"quarter {q}", ha="center", va="center",
+                fontsize=9, color="0.4")
+    for deg in examples:
+        x, y = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        ax.annotate("", (x, y), (0, 0), arrowprops=dict(arrowstyle="-|>", color="#d62728", lw=1.5))
+        ax.text(1.18 * x, 1.18 * y, f"{deg}° → {index(deg):.2f}", ha="center", va="center", fontsize=8.5)
+    ax.set_xlim(-1.45, 1.45)
+    ax.set_ylim(-1.35, 1.35)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title("Each direction gets a number (angle → index)", fontsize=10)
+    t = np.linspace(0, 359.9, 720)
+    bx.plot(t, [index(d) for d in t], color="#d62728", lw=2, label="direction index")
+    bx.plot(t, t / 90, color="0.5", ls="--", label="angle / 90°")
+    bx.plot(examples, [index(d) for d in examples], "o", color="#d62728")
+    bx.set_xticks([0, 90, 180, 270, 360])
+    bx.set_xlabel("direction [deg]")
+    bx.set_ylabel("direction index")
+    bx.set_title("The index always grows with the angle: same sorting order", fontsize=10)
+    bx.legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(OUT / "pseudo_angle.png", dpi=120)
     plt.close(fig)
@@ -236,7 +254,7 @@ def averages(n_maps):
         env, _, region = environment(obstacles, start)
         corners, own_edges = own_graph(region)
         path, _ = env.find_shortest_path(start, goal, free_space_after=False)
-        if not path or env.temp_graph is None:     # direct line: no search at all
+        if not path or env.temp_graph is None:     # goal visible from the start: no search
             rows.append((len(corners), len(own_edges), len(env.extremity_indices),
                          env.graph.number_of_edges(), None, None))
             continue

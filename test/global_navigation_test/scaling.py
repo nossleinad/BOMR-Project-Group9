@@ -1,13 +1,5 @@
-"""How the planning time grows with the size of the map: our own planner against the library.
-
-The map keeps the density of ours (about 4 obstacles on 1070 x 725 mm) and grows with the number
-of obstacles k: both sides are multiplied by sqrt(k / 4). For each k, a few random maps:
-    own planner : all corners of the free space are nodes, every pair is tested (n (n - 1) / 2 tests)
-    library     : store() builds the reduced graph once, find_shortest_path() answers one query
-Nodes, edges and times are saved, and the slope of log(time) against log(n) gives the exponent.
-
-    python scaling.py            # k = 4 ... 128, 3 maps each (a few minutes)
-"""
+# Planning time against map size, from-scratch planner against the library, 4 to 128 obstacles.
+# python scaling.py [k ...]   (default 4 8 16 32 64 128, a few minutes, results in results/)
 import json
 import math
 import sys
@@ -31,9 +23,10 @@ OUT = Path(__file__).parent / "results"
 PADDING, WALL = config.PADDING_MM, config.WALL_PADDING_MM
 KS = [4, 8, 16, 32, 64, 128]
 MAPS_PER_K = 3
-QUERIES = 20        # queries answered by the same library graph (start and goal drawn again)
+QUERIES = 20        # queries on one stored library graph
 
 
+# k obstacles on a map scaled by sqrt(k / 4), so the density stays the one of ours.
 def scaled_map(seed, k):
     s = math.sqrt(k / 4)
     size = (config.MAP_SIZE[0] * s, config.MAP_SIZE[1] * s)
@@ -45,6 +38,7 @@ def scaled_map(seed, k):
     return obstacles, size, region, points
 
 
+# Times the from-scratch planner, the library build, its first query and its next queries.
 def run(seed, k):
     obstacles, size, region, points = scaled_map(seed, k)
     start, goal = points[0], points[1]
@@ -68,9 +62,8 @@ def run(seed, k):
         env.find_shortest_path(a, b)
     t_more = (time.perf_counter() - t) / (QUERIES - 1)
 
-    n_vertices = len(env.coords)
     return {"k": k, "seed": seed, "map_mm": [round(size[0]), round(size[1])],
-            "vertices": n_vertices, "own_nodes": n_own, "extremities": len(env.extremity_indices),
+            "vertices": len(env.coords), "own_nodes": n_own, "extremities": len(env.extremity_indices),
             "library_edges": env.graph.number_of_edges(),
             "t_own_s": t_own, "t_lib_build_s": t_build, "t_lib_query_s": t_query,
             "t_lib_next_queries_s": t_more,
@@ -78,6 +71,7 @@ def run(seed, k):
                            (own_path is None or abs(mt.path_length(own_path) - mt.path_length(lib_path)) < 0.5)}
 
 
+# Exponent p of time ~ n^p (log-log fit).
 def slope(x, y):
     return float(np.polyfit(np.log(x), np.log(y), 1)[0])
 
@@ -115,7 +109,7 @@ def plot(summary):
     fig, axes = plt.subplots(1, 2, figsize=(13, 4.6))
     ax = axes[0]
     ax.loglog(n, [x["t_own_s"] * 1e3 for x in t], "o-", color="#1f77b4",
-              label=f"own planner, ~n^{summary['exponent_own']:.1f}")
+              label=f"from-scratch planner, ~n^{summary['exponent_own']:.1f}")
     ax.loglog(n, [(x["t_lib_build_s"] + x["t_lib_query_s"]) * 1e3 for x in t], "o-", color="#d62728",
               label=f"library, build + 1 query, ~n^{summary['exponent_library_build']:.1f}")
     ax.loglog(n, [x["t_lib_next_queries_s"] * 1e3 for x in t], "s--", color="#d62728", alpha=0.6,
@@ -130,7 +124,7 @@ def plot(summary):
     ax.set_title("Planning time against map size (k obstacles)")
     ax.legend(fontsize=8)
     ax = axes[1]
-    ax.loglog(n, n * (n - 1) / 2, "o-", color="#1f77b4", label="pairs tested by our planner, n(n-1)/2")
+    ax.loglog(n, n * (n - 1) / 2, "o-", color="#1f77b4", label="pairs tested by the from-scratch planner, n(n-1)/2")
     ax.loglog(n, [x["extremities"] for x in t], "^-", color="#d62728", label="library nodes (extremities)")
     ax.loglog(n, [x["library_edges"] for x in t], "o-", color="#d62728", alpha=0.6, label="library graph edges")
     ax.loglog(n, n, ":", color="0.5", label="n")

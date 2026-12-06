@@ -1,11 +1,5 @@
-"""All the test results on one page: results/index.html, opened in the browser.
-
-    python show_results.py            # after the tests (validate_planner.py, library_internals.py, scaling.py, legacy_bugs.py)
-    python show_results.py --no-open  # only write the page
-
-Every image of results/ is shown with a short caption, plus the main numbers of the json files.
-Images the tests did not produce (yet) are skipped.
-"""
+# Every result image and the main numbers on one page, results/index.html.
+# python show_results.py [--no-open]   (after the tests; missing images are skipped)
 import html
 import json
 import sys
@@ -15,15 +9,15 @@ from pathlib import Path
 OUT = Path(__file__).parent / "results"
 
 SECTIONS = [
-    ("Library against our own planner", "validation_summary.json", [
+    ("Library against the from-scratch planner", "validation_summary.json", [
         ("validation_statistics.png", "Length difference between the two planners and planning time, 1000 maps."),
         ("validation_examples.png", "First maps of the test, path found by the project."),
         ("failures/*.png", "Maps where the test failed (none expected with the project parameters)."),
     ]),
     ("Inside the library (library_internals.py)", "internals/internals_summary.json", [
-        ("internals/graphs.png", "Our graph (every corner, every visible pair) and the library graph (extremities only)."),
+        ("internals/graphs.png", "From-scratch graph (every corner, every visible pair) and the library graph (extremities only)."),
         ("internals/sweep.png", "Angular sweep from one extremity: visible, hidden, behind, in front."),
-        ("internals/pseudo_angle.png", "Angle code used by the library instead of atan2."),
+        ("internals/pseudo_angle.png", "Direction index used by the library instead of atan2."),
         ("internals/search.png", "Dijkstra and A* on the library graph, nodes opened."),
     ]),
     ("Time against map size (scaling.py)", "scaling_summary.json", [
@@ -36,8 +30,8 @@ SECTIONS = [
 ]
 
 
+# A json summary as a small table.
 def numbers(name):
-    """The json file as a small table (nested dicts flattened one level)."""
     f = OUT / name
     if not f.exists():
         return ""

@@ -1,21 +1,6 @@
-"""Architecture diagram of the project, built from the code itself.
-
-Every .py file of the repository is read with `ast` (nothing is executed). A box is drawn for
-each module and an arrow A -> B when A imports B; the label of the arrow lists what A really
-uses from B (functions, classes, constants). The rows also come from the imports:
-    top     entry points: modules that no other module imports (run.py)
-    middle  the parts of the system
-    bottom  shared modules: imported by two modules or more (config, conversions)
-The external libraries of a module are written inside its box.
-Renaming a module, adding one or changing who calls whom changes the diagram at the next run.
-
-    from report_tools.architecture import draw_architecture
-    draw_architecture()                     # in the report
-    python report_tools/architecture.py    # saves images/architecture.png
-
-Only two things are written by hand below: the component of each module (for the colours) and
-the folders that are not part of the running system.
-"""
+# Architecture diagram read from the code with ast: one box per module, A -> B when A imports B,
+# the arrow lists what A uses from B. Rows: entry points, parts of the system, shared modules.
+# python report_tools/architecture.py   (saves images/architecture.png)
 import ast
 import sys
 from collections import defaultdict
@@ -23,11 +8,10 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
-from matplotlib.path import Path as MplPath
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Component of a module, for the colour. Key = module name or folder. Unknown -> its folder.
+# Component of each module (by name or folder), for the colour.
 COMPONENTS = {
     "vision": "Vision",
     "global_nav_lib": "Global navigation",
@@ -37,7 +21,7 @@ COMPONENTS = {
     "config": "Shared parameters",
     "run": "Main loop",
 }
-# Colour of each component; the middle row follows this order (the way the data flows).
+# The middle row follows this order (the data flow).
 COLOURS = {
     "Main loop": "#3b3b3b",
     "Vision": "#2a9d8f",
@@ -47,16 +31,14 @@ COLOURS = {
     "Local navigation": "#8e6bbf",
     "Shared parameters": "#8d99ae",
 }
-# Not part of the running system: tests, calibration and report helpers.
 EXCLUDED_DIRS = {"test", "tests", "report_tools", "logs", "__pycache__", ".git", ".ipynb_checkpoints"}
 EXCLUDED_PREFIXES = ("test_", "calibrate")
-MAX_NAMES = 4      # names shown on an arrow
-HIDDEN_LIBS = {"numpy", "IPython"}   # used almost everywhere / notebook only: not written in the boxes
+MAX_NAMES = 4      # per arrow
+HIDDEN_LIBS = {"numpy", "IPython"}   # not written in the boxes
 
 
-# ------------------------------------------------------------------ reading the code
+# {module name: path} of the running system (no tests, calibration or report helpers).
 def project_modules(root=ROOT):
-    """{module name: path} of the .py files that make the running system."""
     modules = {}
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root)
@@ -68,8 +50,8 @@ def project_modules(root=ROOT):
     return modules
 
 
+# Per module: {imported module: names used}, and its external libraries.
 def read_dependencies(modules):
-    """For each module: {imported module: set of names used}, and the external libraries."""
     deps, external = {}, {}
     for name, path in modules.items():
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -89,7 +71,7 @@ def read_dependencies(modules):
                     uses[top].update(a.name for a in node.names)
                 else:
                     libs.add(top)
-        for node in ast.walk(tree):      # module.attribute -> the attribute is used
+        for node in ast.walk(tree):      # module.attribute
             if (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
                     and node.value.id in aliases):
                 uses[aliases[node.value.id]].add(node.attr)
@@ -106,9 +88,8 @@ def component_of(name, path, root=ROOT):
     return COMPONENTS.get(folder, folder or "Other")
 
 
-# ------------------------------------------------------------------ layout
+# 0: imported by nobody, 2: imported by two modules or more, 1: the rest.
 def rows_of(deps):
-    """0 = entry points (imported by nobody), 2 = shared (imported by 2 modules or more), 1 = rest."""
     importers = defaultdict(set)
     for m, used in deps.items():
         for t in used:
@@ -124,7 +105,6 @@ def _flow_key(modules):
     return key
 
 
-# ------------------------------------------------------------------ drawing
 COL_W, BOX_W, BOX_H = 3.0, 2.6, 1.05
 ROW_Y = {0: 9.0, 1: 5.0, 2: 1.0}
 
@@ -139,14 +119,14 @@ def draw_architecture(root=ROOT, save=None):
     width = 0.6 + n * COL_W
     fig, ax = plt.subplots(figsize=(width * 0.95, 10.4 * 0.95))
 
-    # boxes: middle row first, the other rows share the full width
+    # middle row first, the other rows share the full width
     box = {}                         # module -> (x_left, x_right, y_centre)
     for i, m in enumerate(middle):
         x = 0.3 + i * COL_W + (COL_W - BOX_W) / 2
         box[m] = (x, x + BOX_W, ROW_Y[1])
     centre_x = {m: (box[m][0] + box[m][1]) / 2 for m in middle}
 
-    def under_importers(m):          # shared module: placed under the middle modules that use it
+    def under_importers(m):          # shared module under the modules that use it
         xs = [centre_x[c] for c in middle if m in deps.get(c, {})]
         return sum(xs) / len(xs) if xs else width / 2
 
@@ -155,7 +135,7 @@ def draw_architecture(root=ROOT, save=None):
         span = (width - 0.6) / max(1, len(ms))
         for i, m in enumerate(ms):
             box[m] = (0.3 + i * span + 0.15, 0.3 + (i + 1) * span - 0.15, ROW_Y[r])
-    gaps = [0.3 + i * COL_W for i in range(n + 1)]       # free vertical lanes between middle boxes
+    gaps = [0.3 + i * COL_W for i in range(n + 1)]       # lanes between middle boxes
 
     lane_use = defaultdict(int)
     for m, used in deps.items():
@@ -204,17 +184,16 @@ def _box(ax, b, colour, title, subtitle, libs):
                 color="white", zorder=4, style="italic")
 
 
+# Down one row: straight. Down two rows: through a lane between middle boxes. Same row: arc below.
 def _edge(ax, a, b, ra, rb, label, gaps, lane_use):
-    """Arrow from box a to box b. Down one row: straight; down two rows (entry -> shared):
-    through a free lane between the middle boxes; same row: an arc under the boxes."""
     ax0, ax1, ay = a
     bx0, bx1, by = b
     top_b = by + BOX_H / 2
     if rb == ra + 1:
-        if ra == 0:                                   # from the wide entry box, straight down
+        if ra == 0:                                   # wide entry box
             xe = (bx0 + bx1) / 2 + 0.4
             pts = [(xe, ay - BOX_H / 2), (xe, top_b)]
-        else:                                         # from its own box, as straight as possible
+        else:
             xs = (ax0 + ax1) / 2
             xe = min(max(xs, bx0 + 0.3), bx1 - 0.3)
             pts = [(xs, ay - BOX_H / 2), (xe, top_b)]
@@ -223,7 +202,7 @@ def _edge(ax, a, b, ra, rb, label, gaps, lane_use):
         lane = lanes[lane_use[tuple(lanes)] % len(lanes)]
         lane_use[tuple(lanes)] += 1
         pts = [(lane, ay - BOX_H / 2), (lane, top_b)]
-    else:                                             # same row (or upwards): arc below
+    else:
         ys = ay - BOX_H / 2
         pts = [((ax0 + ax1) / 2, ys), ((bx0 + bx1) / 2, by - BOX_H / 2)]
         ax.add_patch(FancyArrowPatch(*pts, arrowstyle="-|>", mutation_scale=12, lw=1.2, color="#555555",
@@ -235,7 +214,7 @@ def _edge(ax, a, b, ra, rb, label, gaps, lane_use):
     ax.add_patch(FancyArrowPatch(pts[0], pts[1], arrowstyle="-|>", mutation_scale=13, lw=1.3,
                                  color="#555555", zorder=1, shrinkA=0, shrinkB=1))
     if label:
-        f = 0.5 if rb == ra + 1 else 0.72                 # long edges: label low, under the middle row
+        f = 0.5 if rb == ra + 1 else 0.72                 # long edges: label under the middle row
         lx, ly = pts[0][0] + f * (pts[1][0] - pts[0][0]), pts[0][1] + f * (pts[1][1] - pts[0][1])
         ax.text(lx, ly, label, fontsize=7, ha="center", va="center", linespacing=1.1, color="#222222",
                 bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="#dddddd"), zorder=2)

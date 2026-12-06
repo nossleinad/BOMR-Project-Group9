@@ -1,15 +1,5 @@
-"""Validation of global_nav_lib.plan_path (extremitypathfinder) against our own planner.
-
-On N random maps with the project parameters (config.py) it checks that:
-    - the library finds a path whenever our planner finds one (and says "no path" when ours does,
-      e.g. when two padded obstacles touch in one point and cut the free space),
-    - no segment of the path enters a padded obstacle,
-    - its length is the same as the one of our own visibility graph + A*,
-and it measures the planning time. Results go to results/.
-
-    python validate_planner.py            # 1000 maps
-    python validate_planner.py 200        # fewer maps
-"""
+# Library against the from-scratch planner on random maps: same length, path out of the padding, time.
+# python validate_planner.py [n_maps]   (default 1000, results in results/)
 import json
 import sys
 import time
@@ -27,7 +17,7 @@ import config
 
 OUT = Path(__file__).parent / "results"
 PADDING, WALL = config.PADDING_MM, config.WALL_PADDING_MM
-LENGTH_TOL = 0.5   # mm, both planners should give the same length
+LENGTH_TOL = 0.5   # mm
 
 
 def free_space_of(obstacles):
@@ -64,14 +54,14 @@ def main(n_maps=1000):
         if row["lib_found"] != row["own_found"]:
             ok = False
         elif not row["lib_found"]:
-            ok = True                       # both say no path: the free space is cut
+            ok = True
         else:
             ok = row["lib_free"] and abs(row["lib_len"] - row["own_len"]) < LENGTH_TOL
         if not ok:
             failures.append(seed)
             fig, ax = plt.subplots(figsize=(7, 5))
             mt.draw_map(ax, obstacles, blocked, start, goal,
-                        [(own_path, "#1f77b4", "own planner"), (lib_path, "#d62728", "library")],
+                        [(own_path, "#1f77b4", "from-scratch planner"), (lib_path, "#d62728", "library")],
                         f"seed {seed}")
             ax.legend(loc="upper right", fontsize=8)
             fig.savefig(OUT / "failures" / f"seed_{seed}.png", dpi=110, bbox_inches="tight")
@@ -111,7 +101,7 @@ def summarise(rows, failures):
     axes[0].set_ylabel("maps")
     axes[0].set_title(f"Path length difference over {len(both)} maps")
     bins = np.logspace(np.log10(min(t_lib.min(), t_own.min())), np.log10(max(t_lib.max(), t_own.max())), 40)
-    axes[1].hist(t_own, bins=bins, alpha=0.7, label="own planner", color="#1f77b4")
+    axes[1].hist(t_own, bins=bins, alpha=0.7, label="from-scratch planner", color="#1f77b4")
     axes[1].hist(t_lib, bins=bins, alpha=0.7, label="library", color="#d62728")
     axes[1].set_xscale("log")
     axes[1].set_xlabel("planning time [ms]")
