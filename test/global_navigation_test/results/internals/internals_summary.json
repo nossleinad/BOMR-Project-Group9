@@ -1,0 +1,29 @@
+{
+  "example": {
+    "seed": 1,
+    "corners": 42,
+    "own_edges": 127,
+    "extremities": 31,
+    "library_edges": 36,
+    "sweep": {
+      "visible": 4,
+      "hidden": 4,
+      "behind": 13,
+      "in front": 9
+    },
+    "opened": {
+      "Dijkstra": 19,
+      "A*": 6
+    }
+  },
+  "averages": {
+    "maps": 1000,
+    "mean_corners": 36.27,
+    "mean_own_edges": 128.964,
+    "mean_extremities": 26.891,
+    "mean_library_edges": 30.309,
+    "maps_with_direct_line": 274,
+    "mean_opened_dijkstra": 21.62534435261708,
+    "mean_opened_astar": 9.398071625344352
+  }
+}

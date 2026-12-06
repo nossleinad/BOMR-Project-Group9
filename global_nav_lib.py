@@ -17,6 +17,7 @@ from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
 EPS = 1e-3  # mm, tolerance: a point exactly on the border of the free space is accepted
+MITRE_LIMIT = 1.0  # corners cut flat, tangent to the disc of radius `padding`
 
 
 def pad_obstacles(obstacles, padding, map_size, wall_padding=None):
@@ -33,7 +34,7 @@ def pad_obstacles(obstacles, padding, map_size, wall_padding=None):
     """
     if wall_padding is None:
         wall_padding = padding
-    grown = [Polygon(o).buffer(padding, join_style='mitre', mitre_limit=10.0)
+    grown = [Polygon(o).buffer(padding, join_style='mitre', mitre_limit=MITRE_LIMIT)
              for o in obstacles if len(o) >= 3]  # a polygon needs at least 3 corners
     blocked = unary_union(grown)
     workspace = box(wall_padding, wall_padding,
