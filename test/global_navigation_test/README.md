@@ -21,7 +21,7 @@ Results (json and images) go to `results/`. To look at them, run `python show_re
 From this folder, in the project environment:
 
 ```
-conda activate thymio-bomr
+pip install -r ../../requirements.txt
 python validate_planner.py          # 1000 maps by default, python validate_planner.py 200 for fewer
 python library_internals.py
 python scaling.py                   # a few minutes
@@ -32,9 +32,9 @@ python show_results.py              # all the images on one page in the browser
 Use a throwaway one (the commands are at the top of the file):
 
 ```
-conda create -p legacy_env -c conda-forge python=3.12 numpy shapely=2.2.0 matplotlib networkx pip
-legacy_env/python -m pip install pyvisgraph tqdm extremitypathfinder==3.0.0
-legacy_env/python legacy_bugs.py
+python -m venv legacy_env
+legacy_env/Scripts/python -m pip install numpy shapely matplotlib networkx pyvisgraph tqdm extremitypathfinder==3.0.0
+legacy_env/Scripts/python legacy_bugs.py
 ```
 
 The padding, the map size and the mitre limit (1) are read from `config.py` and `global_nav_lib.py`,

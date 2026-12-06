@@ -1,9 +1,9 @@
 # The two older libraries we tried: pyvisgraph (path slides under obstacles cut at the border)
 # and extremitypathfinder 3.0.0 (path through an obstacle on ORIGINAL_CASE). 2.8.0 is pinned.
 # Needs the old versions, so run it in a throwaway environment, never the project one:
-#   conda create -p legacy_env -c conda-forge python=3.12 numpy shapely=2.2.0 matplotlib networkx pip
-#   legacy_env/python -m pip install pyvisgraph tqdm extremitypathfinder==3.0.0
-#   legacy_env/python legacy_bugs.py
+#   python -m venv legacy_env
+#   legacy_env/Scripts/python -m pip install numpy shapely matplotlib networkx pyvisgraph tqdm extremitypathfinder==3.0.0
+#   legacy_env/Scripts/python legacy_bugs.py
 import json
 import sys
 from importlib.metadata import version

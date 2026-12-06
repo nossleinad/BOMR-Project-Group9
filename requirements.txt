@@ -1,0 +1,10 @@
+# Packages for every part of the project (Python 3.10 or newer).
+#   pip install -r requirements.txt
+numpy
+matplotlib
+shapely
+networkx
+opencv-python
+extremitypathfinder==2.8.0   # 3.0.0 returns paths through some obstacles (see the report)
+tdmclient
+jupyter
