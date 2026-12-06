@@ -6,13 +6,13 @@ States: GLOBAL (follow the path) <-> LOCAL (go around the obstacle)
 
 import math
 
-ENTER_THRESHOLD = 1695     # prox value at ~75 mm -> switch to LOCAL
-EXIT_THRESHOLD = 1200      # lower than ENTER_THRESHOLD (hysteresis)
-DANGER_THRESHOLD = 2946    # ~40 mm -> turn on the spot
+ENTER_THRESHOLD = 2135     # prox value at ~75 mm -> switch to LOCAL
+EXIT_THRESHOLD = 1739      # lower than ENTER_THRESHOLD (hysteresis)
+DANGER_THRESHOLD = 3521    # ~40 mm -> turn on the spot
 MIN_LOCAL_STEPS = 5        # minimum number of steps spent in LOCAL
 
 OBSTACLE_RADIUS = 35.0     # mm
-ROBOT_HALF_WIDTH = 56.0    # mm, body centre -> side
+ROBOT_HALF_WIDTH = 56.0    # mm
 MARGIN = 15                # mm
 
 TURN_SPEED = 100           # motor units, TURN_AWAY phase
@@ -25,12 +25,12 @@ MAX_CORRECTION = math.radians(60)  # rad
 K_HEADING = 150                    # motor units/rad
 W_MAX = 150                        # motor units
 
-SENSOR_ANGLES_DEG = [40, 20, 0, -20, -40]  # sensors 0...4, + = left
-SENSOR_OFFSET = 80.0                       # mm, body centre -> front sensors 
-MEASURE_THRESHOLD = 1900
-PROX_A = -35.76                            # value = PROX_A * d + PROX_B, d in mm
-PROX_B = 4376.5
-PROX_MIN_MM = 35.0                         # valid range of the calibration
+SENSOR_ANGLES_DEG = [40, 20, 0, -20, -40]   # sensors 0...4, + = left
+SENSOR_OFFSET = 80.0                        # mm, wheel axle -> front sensors 
+MEASURE_THRESHOLD = ENTER_THRESHOLD         # estimate the centre from the reading that triggers LOCAL
+PROX_A = -39.60                             # value = PROX_A * d + PROX_B, d in mm
+PROX_B = 5105.4
+PROX_MIN_MM = 35.0                          # valid range of the calibration
 PROX_MAX_MM = 85.0
 
 
@@ -47,13 +47,12 @@ class LocalNavigation:
         self.centre = None
         self.centre_estimates = []
 
-    def update(self, prox, pose, waypoint, map_is_free=None):
+    def update(self, prox, pose, waypoint):
         """Run one control step. Called at every loop iteration by the main.
 
         prox        : list of 7 values (prox.horizontal)
-        pose        : (x, y, theta) from the filter, mm and rad, body centre
+        pose        : (x, y, theta) from the filter, mm and rad, wheel axle
         waypoint    : (x, y) current target of the global path, mm
-        map_is_free : function (x, y) -> bool given by global navigation
         returns     : (state, left_speed, right_speed),
                       speeds are None when state == "GLOBAL"
         """
@@ -62,7 +61,7 @@ class LocalNavigation:
                 self.state = "LOCAL"
                 self.phase = "TURN_AWAY"
                 self.steps_in_local = 0
-                self.side = self.choose_side(prox, pose, waypoint, map_is_free)
+                self.side = self.choose_side(prox, pose, waypoint)
                 self.centre = None
                 self.centre_estimates = []
             else:
@@ -95,7 +94,7 @@ class LocalNavigation:
             ys = [c[1] for c in self.centre_estimates]
             self.centre = (sum(xs) / len(xs), sum(ys) / len(ys))
 
-    def choose_side(self, prox, pose, waypoint, map_is_free):
+    def choose_side(self, prox, pose, waypoint):
         """Choose once, when entering LOCAL, on which side to go around.
 
         Go to the side whose sensors see the obstacle less (the outer sensor
