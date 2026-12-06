@@ -1,7 +1,7 @@
 """
 simulation.py
 A simulated Thymio to check the turn and line-following controllers without the robot
-(used in report.ipynb).
+(used in Group_T09_report.ipynb).
 
 The wheels follow their targets with a first-order lag, and each wheel's true speed can be
 slightly off the reported one (scale_err), as on the real robot.
