@@ -8,8 +8,6 @@ Run from the terminal (conda env thymio-bomr, Thymio Suite open, robot on):
     python run.py 0             another camera index
 Stop: middle button of the Thymio, or Ctrl+C. The motors are always set to 0.
 
-The notebook main.ipynb imports the same functions (setup, run, ...) so there is
-only one version of the loop.
 """
 
 import asyncio
@@ -80,7 +78,7 @@ CONTROL = dict(
 )
 
 
-# ---------------------------------------------------------------- poses
+# poses
 def centre_to_axle(pose):
     """Body centre (vision, navigation) -> wheel axle (Kalman filter)."""
     x, y, th = pose
@@ -95,7 +93,7 @@ def axle_to_centre(mu):
             y + AXLE_TO_CENTRE_MM * math.sin(th), th)
 
 
-# ---------------------------------------------------------------- camera and map
+#  camera and map
 def read_camera(cap, hom):
     """Returns (vision result or None, debug image or None)."""
     ok, frame = cap.read()
@@ -187,7 +185,7 @@ def local_target(controller, local_nav, pose):
     return path[min(i, len(path) - 1)]
 
 
-# ---------------------------------------------------------------- visualisation
+# visualisation
 def draw_state(img, mu, sigma, local_nav):
     """Filter pose, its 95% uncertainty ellipse and local navigation state."""
     # filter estimate (axle -> body centre)
@@ -215,7 +213,7 @@ def draw_state(img, mu, sigma, local_nav):
     return img
 
 
-# ---------------------------------------------------------------- main loop
+# main loop
 async def run(robot, cap, scene, max_time=MAX_TIME, show=True, log=None):
     """Drive from the start to the goal. Returns the log (one dict per step).
     Pass your own list as log to keep the steps even if the run is interrupted."""
@@ -330,7 +328,7 @@ async def run(robot, cap, scene, max_time=MAX_TIME, show=True, log=None):
     return log
 
 
-# ---------------------------------------------------------------- log file
+# log file
 LOG_DIR = os.path.join(HERE, "logs")
 
 
@@ -359,7 +357,7 @@ def save_log(log, scene, path=None):
     return path
 
 
-# ---------------------------------------------------------------- script entry
+# script entry
 async def main(camera_index=vision.CAMERA_INDEX):
     cap = cv2.VideoCapture(camera_index)
     if not cap.isOpened():

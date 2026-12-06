@@ -13,22 +13,22 @@ MIN_LOCAL_STEPS = 5        # minimum number of steps spent in LOCAL
 
 OBSTACLE_RADIUS = 35.0     # mm
 ROBOT_HALF_WIDTH = 56.0    # mm, body centre -> side
-MARGIN = 15              # mm
+MARGIN = 15                # mm
 
 TURN_SPEED = 100           # motor units, TURN_AWAY phase
 ARC_SPEED = 100            # motor units, ARC phase
 
 REACH_RADIUS = 30.0        # mm
 
-K_RADIAL = 0.025                  # rad/mm
+K_RADIAL = 0.025                   # rad/mm
 MAX_CORRECTION = math.radians(60)  # rad
 K_HEADING = 150                    # motor units/rad
 W_MAX = 150                        # motor units
 
-SENSOR_ANGLES_DEG = [40, 20, 0, -20, -40]  # sensors 0..4, + = left
+SENSOR_ANGLES_DEG = [40, 20, 0, -20, -40]  # sensors 0...4, + = left
 SENSOR_OFFSET = 80.0                       # mm, body centre -> front sensors 
 MEASURE_THRESHOLD = 1900
-PROX_A = -35.76                           # value = PROX_A * d + PROX_B, d in mm
+PROX_A = -35.76                            # value = PROX_A * d + PROX_B, d in mm
 PROX_B = 4376.5
 PROX_MIN_MM = 35.0                         # valid range of the calibration
 PROX_MAX_MM = 85.0
