@@ -5,6 +5,7 @@ import numpy as np
 # limit's error grows with omega*Ts. At 1e-3 the jump at the switch is ~1e-9 in predict and A, and ~3e-5
 # (relative) in Q.
 OMEGA_EPS = 1e-3
+CHI2_2_95 = 5.991  # 95% quantile of chi2 with 2 dof (confidence ellipse of the position)
 
 
 class ProjectThymio:
@@ -88,3 +89,10 @@ def kalman(mu, sigma, input, meas, pt):
     mu_upd = mu_pred + K@innovation
     sigma_upd = (np.eye(np.shape(sigma)[0])-K@C)@sigma_pred
     return mu_upd, sigma_upd
+
+
+def ellipse_points(mu, sigma, n=60):
+    """n points on the 95% confidence ellipse of the position belief (for drawing)."""
+    w, U = np.linalg.eigh(sigma[:2, :2])
+    t = np.linspace(0, 2 * np.pi, n)
+    return (U @ np.diag(np.sqrt(np.maximum(w, 0) * CHI2_2_95)) @ np.vstack([np.cos(t), np.sin(t)])).T + mu[:2]

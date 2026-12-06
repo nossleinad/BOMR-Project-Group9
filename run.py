@@ -30,9 +30,8 @@ import local_navigation as ln
 import conversions
 from config import TS, MAX_UNITS, AXLE_TO_CENTRE_MM, GOAL_RADIUS_MM, KIDNAP_DIST_MM
 from conversions import tr_actuators, invtr_actuators, wrap
-from filtering import ProjectThymio, motion_model, kalman
+from filtering import ProjectThymio, motion_model, kalman, ellipse_points
 from local_navigation import LocalNavigation
-from plotting import ellipse_points
 from thymio import Thymio
 
 from control import MotionController
