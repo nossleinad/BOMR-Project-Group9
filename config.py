@@ -4,8 +4,8 @@ Conventions (agreed between vision and global navigation):
     - units: millimetres and radians
     - origin at the bottom-left corner of the map, x to the right, y up
     - heading: 0 = along +x, counter-clockwise positive
-    - robot position = centre of the robot BODY = centre of the robot ArUco marker (ID 4),
-      stuck at the centre of the body with its printed TOP edge towards the robot's front
+    - robot position = centre of the robot ArUco marker (ID 4), stuck between the two wheels
+      with its printed TOP edge towards the robot's front
     - obstacles = list of obstacles, each a list of (x, y) corners in order around the shape
 """
 
@@ -16,16 +16,15 @@ MAP_H_MM = 725
 MAP_SIZE = (MAP_W_MM, MAP_H_MM)
 
 # Thymio geometry:
-# Thymio body is ~110 x 112 mm. Radius measured from the body centre:
-#   56 mm = half the body length/width -> safe when driving straight past an obstacle,
-#   but the rear corners (~79 mm from the centre) can clip an obstacle when turning near one.
-ROBOT_RADIUS_MM = 85
-AXLE_TO_CENTRE_MM = 0       # measure (wheel axle -> body centre / marker) (the marker is at the wheel axle)
+# Thymio body is ~110 x 112 mm. Measured from the marker (between the wheels) to the farthest
+# corner of the body: 80 mm. With this radius the robot can turn on the spot anywhere on the path.
+ROBOT_RADIUS_MM = 80
+AXLE_TO_CENTRE_MM = 0          # wheel axle -> marker (the marker is on the wheel axle)
 
-# Vision / localisation / control errors. 20 mm (not 10) because vision simplifies each obstacle
-# outline with epsilon = 2% of its perimeter: the polygon can cut up to that much INTO the
-# obstacle (~9 mm for a 150 mm wide round obstacle).
-MARGIN_MM = 20
+# Vision / localisation / control errors. Vision simplifies each obstacle outline with
+# epsilon = 2% of its perimeter: the polygon can cut up to ~9 mm INTO a 150 mm wide round
+# obstacle, so 15 mm covers that and leaves ~6 mm for the pose error.
+MARGIN_MM = 15
 PADDING_MM = ROBOT_RADIUS_MM + MARGIN_MM    # obstacles are grown ONCE, by global navigation
 WALL_PADDING_MM = 0                         # map borders are not grown
 

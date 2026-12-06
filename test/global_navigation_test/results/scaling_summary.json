@@ -1,0 +1,378 @@
+{
+  "maps_per_k": 3,
+  "numba": false,
+  "table": [
+    {
+      "own_nodes": 47.666666666666664,
+      "extremities": 27.0,
+      "library_edges": 32.666666666666664,
+      "t_own_s": 0.006077699984113376,
+      "t_lib_build_s": 0.009805700004411241,
+      "t_lib_query_s": 0.0010878666847323377,
+      "t_lib_next_queries_s": 0.0008595807012170553,
+      "k": 4
+    },
+    {
+      "own_nodes": 80.0,
+      "extremities": 60.666666666666664,
+      "library_edges": 75.33333333333333,
+      "t_own_s": 0.019306933332700282,
+      "t_lib_build_s": 0.03801659999104837,
+      "t_lib_query_s": 0.0020997333340346813,
+      "t_lib_next_queries_s": 0.0020480947374987104,
+      "k": 8
+    },
+    {
+      "own_nodes": 158.66666666666666,
+      "extremities": 129.0,
+      "library_edges": 203.0,
+      "t_own_s": 0.08155139997446288,
+      "t_lib_build_s": 0.15815873333485797,
+      "t_lib_query_s": 0.004633133319051315,
+      "t_lib_next_queries_s": 0.004134345613828485,
+      "k": 16
+    },
+    {
+      "own_nodes": 327.3333333333333,
+      "extremities": 270.0,
+      "library_edges": 431.0,
+      "t_own_s": 0.44671089997670305,
+      "t_lib_build_s": 0.6850246999917241,
+      "t_lib_query_s": 0.009670566651038826,
+      "t_lib_next_queries_s": 0.008481487719619875,
+      "k": 32
+    },
+    {
+      "own_nodes": 639.0,
+      "extremities": 532.3333333333334,
+      "library_edges": 934.6666666666666,
+      "t_own_s": 2.1979938999866135,
+      "t_lib_build_s": 2.6257100333653702,
+      "t_lib_query_s": 0.018267299999327708,
+      "t_lib_next_queries_s": 0.016849743857930758,
+      "k": 64
+    },
+    {
+      "own_nodes": 1266.6666666666667,
+      "extremities": 1071.3333333333333,
+      "library_edges": 1997.3333333333333,
+      "t_own_s": 13.372967566654552,
+      "t_lib_build_s": 10.433062433303954,
+      "t_lib_query_s": 0.03531830001156777,
+      "t_lib_next_queries_s": 0.03316076842071325,
+      "k": 128
+    }
+  ],
+  "all_same_length": true,
+  "exponent_own": 2.330128500638929,
+  "exponent_library_build": 2.09523571063279,
+  "exponent_library_query": 1.052453651888788,
+  "rows": [
+    {
+      "k": 4,
+      "seed": 1,
+      "map_mm": [
+        1070,
+        725
+      ],
+      "vertices": 14,
+      "own_nodes": 36,
+      "extremities": 8,
+      "library_edges": 7,
+      "t_own_s": 0.0035952000180259347,
+      "t_lib_build_s": 0.0016819000011309981,
+      "t_lib_query_s": 0.00026540004182606936,
+      "t_lib_next_queries_s": 0.00025476842175090785,
+      "same_length": true
+    },
+    {
+      "k": 4,
+      "seed": 2,
+      "map_mm": [
+        1070,
+        725
+      ],
+      "vertices": 50,
+      "own_nodes": 52,
+      "extremities": 40,
+      "library_edges": 50,
+      "t_own_s": 0.00698429998010397,
+      "t_lib_build_s": 0.01618199999211356,
+      "t_lib_query_s": 0.0007981000235304236,
+      "t_lib_next_queries_s": 0.0012268684191727324,
+      "same_length": true
+    },
+    {
+      "k": 4,
+      "seed": 3,
+      "map_mm": [
+        1070,
+        725
+      ],
+      "vertices": 41,
+      "own_nodes": 55,
+      "extremities": 33,
+      "library_edges": 41,
+      "t_own_s": 0.007653599954210222,
+      "t_lib_build_s": 0.011553200019989163,
+      "t_lib_query_s": 0.0022000999888405204,
+      "t_lib_next_queries_s": 0.0010971052627275256,
+      "same_length": true
+    },
+    {
+      "k": 8,
+      "seed": 1,
+      "map_mm": [
+        1513,
+        1025
+      ],
+      "vertices": 84,
+      "own_nodes": 86,
+      "extremities": 69,
+      "library_edges": 95,
+      "t_own_s": 0.02489980001701042,
+      "t_lib_build_s": 0.04585679998854175,
+      "t_lib_query_s": 0.0029818000039085746,
+      "t_lib_next_queries_s": 0.002340478948194926,
+      "same_length": true
+    },
+    {
+      "k": 8,
+      "seed": 2,
+      "map_mm": [
+        1513,
+        1025
+      ],
+      "vertices": 74,
+      "own_nodes": 76,
+      "extremities": 54,
+      "library_edges": 65,
+      "t_own_s": 0.015565200010314584,
+      "t_lib_build_s": 0.029430199996568263,
+      "t_lib_query_s": 0.0020277000148780644,
+      "t_lib_next_queries_s": 0.001725115791869987,
+      "same_length": true
+    },
+    {
+      "k": 8,
+      "seed": 3,
+      "map_mm": [
+        1513,
+        1025
+      ],
+      "vertices": 76,
+      "own_nodes": 78,
+      "extremities": 59,
+      "library_edges": 66,
+      "t_own_s": 0.017455799970775843,
+      "t_lib_build_s": 0.03876279998803511,
+      "t_lib_query_s": 0.001289699983317405,
+      "t_lib_next_queries_s": 0.002078689472431219,
+      "same_length": true
+    },
+    {
+      "k": 16,
+      "seed": 1,
+      "map_mm": [
+        2140,
+        1450
+      ],
+      "vertices": 162,
+      "own_nodes": 167,
+      "extremities": 140,
+      "library_edges": 225,
+      "t_own_s": 0.09440329996868968,
+      "t_lib_build_s": 0.17895460000727326,
+      "t_lib_query_s": 0.005066599987912923,
+      "t_lib_next_queries_s": 0.004632805262716781,
+      "same_length": true
+    },
+    {
+      "k": 16,
+      "seed": 2,
+      "map_mm": [
+        2140,
+        1450
+      ],
+      "vertices": 128,
+      "own_nodes": 140,
+      "extremities": 106,
+      "library_edges": 169,
+      "t_own_s": 0.05930749996332452,
+      "t_lib_build_s": 0.10828109999420121,
+      "t_lib_query_s": 0.004000899964012206,
+      "t_lib_next_queries_s": 0.00335568947545988,
+      "same_length": true
+    },
+    {
+      "k": 16,
+      "seed": 3,
+      "map_mm": [
+        2140,
+        1450
+      ],
+      "vertices": 163,
+      "own_nodes": 169,
+      "extremities": 141,
+      "library_edges": 215,
+      "t_own_s": 0.09094339999137446,
+      "t_lib_build_s": 0.18724050000309944,
+      "t_lib_query_s": 0.0048319000052288175,
+      "t_lib_next_queries_s": 0.0044145421033087925,
+      "same_length": true
+    },
+    {
+      "k": 32,
+      "seed": 1,
+      "map_mm": [
+        3026,
+        2051
+      ],
+      "vertices": 307,
+      "own_nodes": 309,
+      "extremities": 259,
+      "library_edges": 440,
+      "t_own_s": 0.3728361999965273,
+      "t_lib_build_s": 0.6368460999801755,
+      "t_lib_query_s": 0.010135399992577732,
+      "t_lib_next_queries_s": 0.008099163159433948,
+      "same_length": true
+    },
+    {
+      "k": 32,
+      "seed": 2,
+      "map_mm": [
+        3026,
+        2051
+      ],
+      "vertices": 329,
+      "own_nodes": 337,
+      "extremities": 273,
+      "library_edges": 404,
+      "t_own_s": 0.4953187999781221,
+      "t_lib_build_s": 0.7108899999875575,
+      "t_lib_query_s": 0.010618500004056841,
+      "t_lib_next_queries_s": 0.008732889472555957,
+      "same_length": true
+    },
+    {
+      "k": 32,
+      "seed": 3,
+      "map_mm": [
+        3026,
+        2051
+      ],
+      "vertices": 323,
+      "own_nodes": 336,
+      "extremities": 278,
+      "library_edges": 449,
+      "t_own_s": 0.4719776999554597,
+      "t_lib_build_s": 0.7073380000074394,
+      "t_lib_query_s": 0.008257799956481904,
+      "t_lib_next_queries_s": 0.00861241052686972,
+      "same_length": true
+    },
+    {
+      "k": 64,
+      "seed": 1,
+      "map_mm": [
+        4280,
+        2900
+      ],
+      "vertices": 606,
+      "own_nodes": 632,
+      "extremities": 522,
+      "library_edges": 887,
+      "t_own_s": 2.1988483000313863,
+      "t_lib_build_s": 2.5765616000280716,
+      "t_lib_query_s": 0.01723679999122396,
+      "t_lib_next_queries_s": 0.01657635263032525,
+      "same_length": true
+    },
+    {
+      "k": 64,
+      "seed": 2,
+      "map_mm": [
+        4280,
+        2900
+      ],
+      "vertices": 611,
+      "own_nodes": 647,
+      "extremities": 527,
+      "library_edges": 928,
+      "t_own_s": 2.3599739999626763,
+      "t_lib_build_s": 2.5980108000221662,
+      "t_lib_query_s": 0.020938800007570535,
+      "t_lib_next_queries_s": 0.018043126313530496,
+      "same_length": true
+    },
+    {
+      "k": 64,
+      "seed": 3,
+      "map_mm": [
+        4280,
+        2900
+      ],
+      "vertices": 629,
+      "own_nodes": 638,
+      "extremities": 548,
+      "library_edges": 989,
+      "t_own_s": 2.035159399965778,
+      "t_lib_build_s": 2.7025577000458725,
+      "t_lib_query_s": 0.016626299999188632,
+      "t_lib_next_queries_s": 0.015929752629936525,
+      "same_length": true
+    },
+    {
+      "k": 128,
+      "seed": 1,
+      "map_mm": [
+        6053,
+        4101
+      ],
+      "vertices": 1224,
+      "own_nodes": 1257,
+      "extremities": 1065,
+      "library_edges": 1999,
+      "t_own_s": 12.7304909999948,
+      "t_lib_build_s": 10.28456289996393,
+      "t_lib_query_s": 0.03618049999931827,
+      "t_lib_next_queries_s": 0.034029631578289955,
+      "same_length": true
+    },
+    {
+      "k": 128,
+      "seed": 2,
+      "map_mm": [
+        6053,
+        4101
+      ],
+      "vertices": 1233,
+      "own_nodes": 1268,
+      "extremities": 1062,
+      "library_edges": 1952,
+      "t_own_s": 14.474268399993889,
+      "t_lib_build_s": 10.32070979999844,
+      "t_lib_query_s": 0.03719900001306087,
+      "t_lib_next_queries_s": 0.032745363157070974,
+      "same_length": true
+    },
+    {
+      "k": 128,
+      "seed": 3,
+      "map_mm": [
+        6053,
+        4101
+      ],
+      "vertices": 1264,
+      "own_nodes": 1275,
+      "extremities": 1087,
+      "library_edges": 2041,
+      "t_own_s": 12.914143299974967,
+      "t_lib_build_s": 10.693914599949494,
+      "t_lib_query_s": 0.032575400022324175,
+      "t_lib_next_queries_s": 0.032707310526778825,
+      "same_length": true
+    }
+  ]
+}

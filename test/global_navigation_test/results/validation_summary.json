@@ -1,0 +1,22 @@
+{
+  "maps": 1000,
+  "padding_mm": 95,
+  "mitre_limit": 1.0,
+  "both_no_path": 0,
+  "only_one_finds_a_path": 0,
+  "library_path_enters_obstacle": 0,
+  "length_differs": 0,
+  "max_abs_length_difference_mm": 0.0,
+  "library_time_ms": {
+    "median": 9.288100030971691,
+    "p95": 18.388874974334612,
+    "max": 30.873099982272834
+  },
+  "own_time_ms": {
+    "median": 5.35245003993623,
+    "p95": 9.613289969274772,
+    "max": 14.391699980478734
+  },
+  "waypoints_median": 4.0,
+  "failure_seeds": []
+}
