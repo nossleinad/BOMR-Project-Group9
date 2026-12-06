@@ -1,4 +1,4 @@
-"""Constants shared by all modules (vision, global navigation, and later filtering / control).
+"""Constants shared by all modules (vision, global navigation, filtering, motion control, local navigation).
 
 Conventions (agreed between vision and global navigation):
     - units: millimetres and radians

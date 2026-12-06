@@ -517,7 +517,7 @@ def main():
 
     bias_checks(W, S, D, axle, fit_S)
 
-    print("\nPaste into run.py / main.ipynb:")
+    print("\nPaste into run.py:")
     print("ALPHAS = np.array([" + ", ".join(f"{x:.3g}" for x in a_fit[:4]) + "])")
     if args.fit_q0:
         print(f"Q0 = np.diag([{a_fit[4]:.3g}, {a_fit[4]:.3g}, {a_fit[5]:.3g}])")
