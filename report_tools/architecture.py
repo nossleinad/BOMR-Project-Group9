@@ -32,7 +32,7 @@ COLOURS = {
     "Shared parameters": "#8d99ae",
 }
 EXCLUDED_DIRS = {"test", "tests", "report_tools", "logs", "__pycache__", ".git", ".ipynb_checkpoints"}
-EXCLUDED_PREFIXES = ("test_", "calibrate")
+EXCLUDED_PREFIXES = ("test_", "calibrate", "simulation")   # tests, calibration, report simulations
 MAX_NAMES = 4      # per arrow
 HIDDEN_LIBS = {"numpy", "IPython"}   # not written in the boxes
 
